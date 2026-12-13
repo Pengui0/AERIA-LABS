@@ -1,0 +1,56 @@
+[
+  {
+    "sku": "BED-Q",
+    "name": "Queen Bed",
+    "width_mm": 1600,
+    "depth_mm": 2000,
+    "height_mm": 500,
+    "price_inr": 28000,
+    "tag": "bed"
+  },
+  {
+    "sku": "WRD-2D",
+    "name": "2-Door Wardrobe",
+    "width_mm": 1200,
+    "depth_mm": 600,
+    "height_mm": 2100,
+    "price_inr": 24000,
+    "tag": "wardrobe"
+  },
+  {
+    "sku": "WRD-3D",
+    "name": "3-Door Wardrobe",
+    "width_mm": 1800,
+    "depth_mm": 600,
+    "height_mm": 2100,
+    "price_inr": 34000,
+    "tag": "wardrobe"
+  },
+  {
+    "sku": "SOFA-3S",
+    "name": "3-Seater Sofa",
+    "width_mm": 2100,
+    "depth_mm": 850,
+    "height_mm": 800,
+    "price_inr": 32000,
+    "tag": "sofa"
+  },
+  {
+    "sku": "DESK-W",
+    "name": "Study / Work Desk",
+    "width_mm": 1200,
+    "depth_mm": 600,
+    "height_mm": 750,
+    "price_inr": 12000,
+    "tag": "desk"
+  },
+  {
+    "sku": "STV-MOD",
+    "name": "Kitchen Hob Unit",
+    "width_mm": 900,
+    "depth_mm": 600,
+    "height_mm": 850,
+    "price_inr": 18500,
+    "tag": "stove"
+  }
+]

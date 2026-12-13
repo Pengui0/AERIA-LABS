@@ -1,0 +1,7 @@
+pydantic
+ezdxf
+shapely
+fastapi
+uvicorn
+httpx
+pytest

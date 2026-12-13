@@ -28,12 +28,12 @@ const WARDROBE_HEIGHT_MM = 2100;
 
 const FURNITURE_DROP_OFFSET_MM = 1200;
 
-const CAMERA_ORBIT_RADIUS_M = 6.2;
-const CAMERA_ELEVATION_M = 4.6;
-const CAMERA_TARGET_Y_M = 0.75;
+const CAMERA_ORBIT_RADIUS_M = 5.6;
+const CAMERA_ELEVATION_M = 4.3;
+const CAMERA_TARGET_Y_M = 0.65;
 const INITIAL_ORBIT_ANGLE = Math.PI * 0.28;
 
-const SCENE_BG = "#09090b";
+const SCENE_BG = "#070709";
 
 export interface RoomSceneProps {
   className?: string;
@@ -63,6 +63,7 @@ function BedroomModel() {
     -(ROOM_WIDTH_MM / 2 + WALL_THICKNESS_MM) + southLeftLenMm / 2;
   const southRightCenterXMm =
     ROOM_WIDTH_MM / 2 + WALL_THICKNESS_MM - southRightLenMm / 2;
+  const doorHingeXMm = ROOM_WIDTH_MM / 2 - DOOR_RIGHT_JAMB_MM - DOOR_GAP_MM;
 
   const bedW = mm(BED_WIDTH_MM);
   const bedD = mm(BED_DEPTH_MM);
@@ -125,7 +126,6 @@ function BedroomModel() {
       activeAnimations.length = 0;
     };
 
-    // Prepare starting transforms before the mount sequence runs.
     for (const wall of wallGroups) {
       wall.scale.y = 0;
     }
@@ -194,17 +194,21 @@ function BedroomModel() {
   return (
     <>
       <color attach="background" args={[SCENE_BG]} />
-      <ambientLight intensity={0.45} />
-      <hemisphereLight args={["#f4f4f6", "#18181d", 0.45]} />
-      <directionalLight position={[5, 8, 6]} intensity={0.95} color="#fff7ed" />
-      <directionalLight position={[-4, 5, -5]} intensity={0.3} color="#a1a1aa" />
+      <ambientLight intensity={0.8} />
+      <hemisphereLight args={["#fafafa", "#1c1c22", 0.65]} />
+      <directionalLight position={[5, 9, 6]} intensity={1.65} color="#fff7ed" />
+      <directionalLight position={[-5, 6, -4]} intensity={0.65} color="#cbd5e1" />
+      <pointLight position={[0, 2.2, 0]} intensity={1.8} distance={8} color="#f5d0a9" />
 
       {/* Floor plane: 3600 x 4200 mm */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
         <planeGeometry args={[roomW, roomD]} />
-        <meshStandardMaterial color="#141418" roughness={0.9} metalness={0.05} />
-        <Edges color="#272730" />
+        <meshStandardMaterial color="#18181f" roughness={0.85} metalness={0.08} />
+        <Edges color="#3f3f4a" />
       </mesh>
+
+      {/* Subtle architectural floor grid */}
+      <gridHelper args={[7.2, 18, "#272730", "#18181f"]} position={[0, 0.002, 0]} />
 
       {/* North wall (-Z), extruded upward from y = 0 */}
       <group
@@ -213,8 +217,8 @@ function BedroomModel() {
       >
         <mesh position={[0, wallH / 2, 0]}>
           <boxGeometry args={[mm(ROOM_WIDTH_MM + WALL_THICKNESS_MM * 2), wallH, wallT]} />
-          <meshStandardMaterial color="#1d1d24" roughness={0.85} />
-          <Edges color="#34343f" />
+          <meshStandardMaterial color="#272732" roughness={0.8} />
+          <Edges color="#525260" />
         </mesh>
       </group>
 
@@ -225,8 +229,8 @@ function BedroomModel() {
       >
         <mesh position={[0, wallH / 2, 0]}>
           <boxGeometry args={[wallT, wallH, roomD]} />
-          <meshStandardMaterial color="#1d1d24" roughness={0.85} />
-          <Edges color="#34343f" />
+          <meshStandardMaterial color="#272732" roughness={0.8} />
+          <Edges color="#525260" />
         </mesh>
       </group>
 
@@ -237,8 +241,8 @@ function BedroomModel() {
       >
         <mesh position={[0, wallH / 2, 0]}>
           <boxGeometry args={[wallT, wallH, roomD]} />
-          <meshStandardMaterial color="#1d1d24" roughness={0.85} />
-          <Edges color="#34343f" />
+          <meshStandardMaterial color="#272732" roughness={0.8} />
+          <Edges color="#525260" />
         </mesh>
       </group>
 
@@ -249,28 +253,37 @@ function BedroomModel() {
       >
         <mesh position={[mm(southLeftCenterXMm), wallH / 2, 0]}>
           <boxGeometry args={[mm(southLeftLenMm), wallH, wallT]} />
-          <meshStandardMaterial color="#1d1d24" roughness={0.85} />
-          <Edges color="#34343f" />
+          <meshStandardMaterial color="#272732" roughness={0.8} />
+          <Edges color="#525260" />
         </mesh>
         <mesh position={[mm(southRightCenterXMm), wallH / 2, 0]}>
           <boxGeometry args={[mm(southRightLenMm), wallH, wallT]} />
-          <meshStandardMaterial color="#1d1d24" roughness={0.85} />
-          <Edges color="#34343f" />
+          <meshStandardMaterial color="#272732" roughness={0.8} />
+          <Edges color="#525260" />
         </mesh>
       </group>
+
+      {/* 900 mm door swing arc on floor */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[mm(doorHingeXMm), 0.005, mm(ROOM_DEPTH_MM / 2)]}
+      >
+        <ringGeometry args={[mm(DOOR_GAP_MM - 25), mm(DOOR_GAP_MM), 32, 1, 0, Math.PI / 2]} />
+        <meshBasicMaterial color="#e09132" transparent opacity={0.6} />
+      </mesh>
 
       {/* Bed box: 1600 x 2000 mm */}
       <mesh ref={bedRef} position={[mm(-500), bedRestY, mm(-1100)]}>
         <boxGeometry args={[bedW, bedH, bedD]} />
-        <meshStandardMaterial color="#272730" roughness={0.75} />
+        <meshStandardMaterial color="#322d26" roughness={0.7} />
         <Edges color="#e09132" />
       </mesh>
 
       {/* Wardrobe box: 600 x 1800 mm */}
       <mesh ref={wardrobeRef} position={[mm(1500), wardrobeRestY, mm(-600)]}>
         <boxGeometry args={[wardrobeW, wardrobeH, wardrobeD]} />
-        <meshStandardMaterial color="#22222a" roughness={0.75} />
-        <Edges color="#52525b" />
+        <meshStandardMaterial color="#2c2c38" roughness={0.7} />
+        <Edges color="#a1a1aa" />
       </mesh>
 
       <OrbitControls
@@ -287,7 +300,7 @@ function BedroomModel() {
 function RoomSceneCanvas({ className }: RoomSceneProps) {
   return (
     <div
-      className={className ?? "relative h-full w-full bg-background"}
+      className={className ?? "relative h-full w-full bg-surface"}
       aria-label="3D bedroom layout preview"
     >
       <Canvas
@@ -315,7 +328,7 @@ export const RoomScene = dynamic<RoomSceneProps>(
     ssr: false,
     loading: () => (
       <div
-        className="h-full w-full bg-background"
+        className="h-full w-full bg-surface"
         aria-label="Loading 3D bedroom preview"
       />
     ),

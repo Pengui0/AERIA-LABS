@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --background: #09090b;
-  --foreground: #f4f4f6;
-  --surface: #111114;
-  --surface-elevated: #18181d;
-  --border-subtle: #24242b;
-  --border-strong: #34343f;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --bg: #f0f1fa;
+  --foreground: #000000;
+  --stage: #07080c;
+  --stage-foreground: #f0f1fa;
 
-  /* Single brand accent: warm architectural brass */
-  --accent: #e09132;
-  --accent-hover: #ec9f42;
-  --accent-muted: rgba(224, 145, 50, 0.14);
+  --surface: #ffffff;
+  --surface-elevated: #e6e8f4;
+  --border-subtle: rgba(0, 0, 0, 0.1);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text-secondary: rgba(0, 0, 0, 0.65);
+  --text-muted: rgba(0, 0, 0, 0.48);
+
+  /* Single accent: electric blue */
+  --accent: #1a2ffb;
+  --accent-hover: #0f22e0;
+  --accent-muted: rgba(26, 47, 251, 0.1);
+
+  --radius-sm: 10px;
+  --radius-md: 15px;
+  --radius-lg: 20px;
+  --radius-pill: 100px;
+
+  --shadow-faint: 0 12px 32px rgba(7, 8, 12, 0.06);
+
+  --ease-ui: cubic-bezier(0.35, 0, 0, 1);
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
+  --color-background: var(--bg);
   --color-foreground: var(--foreground);
+  --color-stage: var(--stage);
+  --color-stage-foreground: var(--stage-foreground);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-border-subtle: var(--border-subtle);
@@ -31,17 +46,104 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-muted: var(--accent-muted);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--foreground);
 }
 
 body {
-  background-color: var(--background);
+  background-color: var(--bg);
   color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 400;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* Visible focus rings for keyboard navigation */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .font-measurement {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* Pill button with 0.4s accent fill */
+.lusion-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-pill);
+  font-weight: 500;
+  overflow: hidden;
+  transition:
+    color 0.4s var(--ease-ui),
+    border-color 0.4s var(--ease-ui),
+    transform 0.4s var(--ease-ui);
+}
+
+.lusion-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--accent);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.4s var(--ease-ui);
+  z-index: 0;
+}
+
+.lusion-pill:hover::before,
+.lusion-pill:focus-visible::before {
+  transform: scaleY(1);
+}
+
+.lusion-pill > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lusion-pill,
+  .lusion-pill::before {
+    transition: none;
+  }
+}
+
+/* Subtle architectural film grain mass overlay for dark surfaces */
+.grain-surface {
+  position: relative;
+}
+
+.grain-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
