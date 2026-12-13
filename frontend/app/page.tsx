@@ -1,13 +1,16 @@
+import { ChapterRail } from "@/components/ChapterRail";
 import { Chapters } from "@/components/Chapters";
 import { Compare } from "@/components/Compare";
 import { Cursor } from "@/components/Cursor";
-import { FeatureCards } from "@/components/FeatureCards";
+import { DomeGallery } from "@/components/DomeGallery";
 import { Footer } from "@/components/Footer";
+import { HangingTag } from "@/components/HangingTag";
 import { Hero } from "@/components/Hero";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { Stage } from "@/components/webgl/Stage";
+import { SurveyMarksCanvas } from "@/components/SurveyMarksCanvas";
+import { TextCylinder } from "@/components/TextCylinder";
 
 export default function HomePage() {
   return (
@@ -15,16 +18,19 @@ export default function HomePage() {
       <SmoothScroll />
       <Preloader />
       <Cursor />
-      <Stage />
+      <SurveyMarksCanvas />
       <Navbar />
+      <HangingTag />
+      <ChapterRail />
 
       <main className="relative">
         <div id="overview">
           <Hero />
         </div>
+        <TextCylinder />
+        <DomeGallery />
         <Chapters />
         <div className="relative z-[3]">
-          <FeatureCards />
           <Compare />
         </div>
       </main>

@@ -131,19 +131,13 @@ h4 {
   }
 }
 
-/* Subtle architectural film grain mass overlay for dark surfaces */
+/* Flat surface container without expensive mix-blend-mode or SVG feTurbulence filters */
 .grain-surface {
   position: relative;
 }
 
-.grain-surface::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0.045;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+/* Below-the-fold sections skip layout/paint work when offscreen */
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 960px;
 }

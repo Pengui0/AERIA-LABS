@@ -1,17 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  animate,
-  createDrawable,
-  cubicBezier,
-  onScroll,
-  stagger,
-} from "animejs";
+import { useEffect, useRef } from "react";
+import { animate, cubicBezier, stagger } from "animejs";
 import SplitType from "split-type";
 import { ArrowUpRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
+import { adaptiveQuality } from "@/lib/adaptiveQuality";
 import { RoomProgression } from "@/components/RoomProgression";
 import { clamp01 } from "@/lib/sequence";
 
@@ -77,8 +72,28 @@ function LayerExplosionBand() {
     if (!runwayEl) return;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const cached = {
+      docTop: 0,
+      left: 0,
+      width: 1,
+      height: 1,
+      offsetH: 1,
+      vh: 900,
+      isDesktop: true,
+    };
 
-    const updateProgress = () => {
+    const measure = () => {
+      const r = runwayEl.getBoundingClientRect();
+      cached.docTop = r.top + window.scrollY;
+      cached.left = r.left;
+      cached.width = Math.max(1, r.width);
+      cached.height = Math.max(1, r.height);
+      cached.offsetH = Math.max(1, runwayEl.offsetHeight);
+      cached.vh = window.innerHeight || 900;
+      cached.isDesktop = window.innerWidth >= 1024;
+    };
+
+    const updateProgress = (scrollY = scrollStore.get().scroll) => {
       if (mq.matches) {
         explosionProgressRef.current = 1;
         if (railRef.current) railRef.current.style.transform = "scaleX(1)";
@@ -88,16 +103,12 @@ function LayerExplosionBand() {
         return;
       }
 
-      const rect = runwayEl.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const isDesktop = window.innerWidth >= 1024;
-      const travel = Math.max(1, runwayEl.offsetHeight - (vh - 84));
-
-      // Sticky runway on desktop maps 0 -> 1 cleanly from pin-start (top: 84px) to unpin;
-      // on compact screens, map viewport traversal cleanly
-      const raw = isDesktop
-        ? (84 - rect.top) / travel
-        : (vh * 0.85 - rect.top) / Math.max(1, rect.height + vh * 0.35);
+      const rectTop = cached.docTop - scrollY;
+      const travel = Math.max(1, cached.offsetH - (cached.vh - 84));
+      const raw = cached.isDesktop
+        ? (84 - rectTop) / travel
+        : (cached.vh * 0.85 - rectTop) /
+          Math.max(1, cached.height + cached.vh * 0.35);
 
       const p = clamp01(raw);
       explosionProgressRef.current = p;
@@ -106,53 +117,73 @@ function LayerExplosionBand() {
       }
     };
 
+    measure();
     updateProgress();
-    const unsub = scrollStore.subscribe(updateProgress);
-    window.addEventListener("resize", updateProgress, { passive: true });
 
-    // Subtle damped architectural parallax on desktop hover (zero clipping, unconfined on #F0F1FA)
-    let rafTilt = 0;
+    const ro = new ResizeObserver(() => {
+      measure();
+      updateProgress();
+    });
+    ro.observe(runwayEl);
+
+    const onResize = () => {
+      measure();
+      updateProgress();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+
+    const unsubScroll = scrollStore.subscribe((s) => {
+      updateProgress(s.scroll);
+    });
+
+    // Pointer tilt routed through single Lenis frame loop; zero extra rAF loops
     let tx = 0;
     let ty = 0;
     let cx = 0;
     let cy = 0;
+    let settlingTilt = false;
 
-    const tickTilt = () => {
-      rafTilt = 0;
-      if (!tiltEl || mq.matches) return;
+    const unsubFrame = scrollStore.subscribeFrame(() => {
+      if (!settlingTilt || !tiltEl || mq.matches) return;
+      if (adaptiveQuality.get().effectDensity < 0.5) {
+        settlingTilt = false;
+        tiltEl.style.transform = "none";
+        return;
+      }
       cx += (tx - cx) * 0.08;
       cy += (ty - cy) * 0.08;
       tiltEl.style.transform = `perspective(1400px) rotateX(${(-cy * 1.2).toFixed(
         2
       )}deg) rotateY(${(cx * 1.4).toFixed(2)}deg)`;
-      if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) {
-        rafTilt = window.requestAnimationFrame(tickTilt);
+      if (Math.abs(tx - cx) < 0.002 && Math.abs(ty - cy) < 0.002) {
+        settlingTilt = false;
       }
-    };
+    });
 
     const onMove = (e: PointerEvent) => {
       if (mq.matches || e.pointerType !== "mouse") return;
-      const r = runwayEl.getBoundingClientRect();
-      tx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-      ty = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-      if (!rafTilt) rafTilt = window.requestAnimationFrame(tickTilt);
+      const topNow = cached.docTop - scrollStore.get().scroll;
+      tx = ((e.clientX - cached.left) / cached.width - 0.5) * 2;
+      ty = ((e.clientY - topNow) / cached.height - 0.5) * 2;
+      settlingTilt = true;
     };
 
     const onLeave = () => {
       tx = 0;
       ty = 0;
-      if (!rafTilt) rafTilt = window.requestAnimationFrame(tickTilt);
+      settlingTilt = true;
     };
 
     runwayEl.addEventListener("pointermove", onMove, { passive: true });
     runwayEl.addEventListener("pointerleave", onLeave, { passive: true });
 
     return () => {
-      unsub();
-      window.removeEventListener("resize", updateProgress);
+      ro.disconnect();
+      unsubScroll();
+      unsubFrame();
+      window.removeEventListener("resize", onResize);
       runwayEl.removeEventListener("pointermove", onMove);
       runwayEl.removeEventListener("pointerleave", onLeave);
-      if (rafTilt) window.cancelAnimationFrame(rafTilt);
     };
   }, []);
 
@@ -187,7 +218,7 @@ function LayerExplosionBand() {
           {/* Precision obsidian architectural viewport sized cleanly inside any desktop viewport */}
           <div
             ref={tiltRef}
-            className="relative mx-auto h-[400px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] will-change-transform sm:h-[500px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
+            className="relative mx-auto h-[400px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] sm:h-[500px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
           >
             <div
               aria-hidden="true"
@@ -231,19 +262,29 @@ function LayerExplosionBand() {
 export function Chapters() {
   const manifestRef = useRef<HTMLDivElement | null>(null);
   const manifestHeadingRef = useRef<HTMLHeadingElement | null>(null);
-  const arcPathRef = useRef<SVGPathElement | null>(null);
   const showcaseRef = useRef<HTMLDivElement | null>(null);
   const stagePanelRef = useRef<HTMLDivElement | null>(null);
   const verticalBarRef = useRef<HTMLDivElement | null>(null);
   const bottomBarRef = useRef<HTMLDivElement | null>(null);
+  const chapterBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const showcaseMetricsRef = useRef({ docTop: 0, travel: 1, isDesktop: true });
 
-  const [activeIndex, setActiveIndex] = useState(0);
   const targetProgressRef = useRef(0);
 
+  const applyActiveIndex = (nextIdx: number) => {
+    for (let i = 0; i < chapterBtnRefs.current.length; i++) {
+      const btn = chapterBtnRefs.current[i];
+      if (!btn) continue;
+      const activeStr = i === nextIdx ? "true" : "false";
+      if (btn.dataset.active !== activeStr) {
+        btn.dataset.active = activeStr;
+        btn.setAttribute("aria-pressed", activeStr);
+      }
+    }
+  };
+
   useEffect(() => {
-    const manifestEl = manifestRef.current;
     const hEl = manifestHeadingRef.current;
-    const arcEl = arcPathRef.current;
     const panelEl = stagePanelRef.current;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -259,51 +300,27 @@ export function Chapters() {
       const words = split.words ?? [];
       for (const w of words) {
         w.style.display = "inline-block";
-        w.style.willChange = "transform, opacity";
       }
 
-      const observer = onScroll({
-        target: hEl,
-        enter: { container: "bottom-=40", target: "top" },
-        sync: "play",
-      });
-
-      const anim = animate(words, {
-        translateY: ["36px", "0px"],
-        opacity: [0, 1],
-        duration: 780,
-        delay: stagger(32),
-        ease: cubicBezier(0.16, 1, 0.3, 1),
-        autoplay: observer,
-      });
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          io.disconnect();
+          animate(words, {
+            translateY: ["28px", "0px"],
+            opacity: [0, 1],
+            duration: 720,
+            delay: stagger(28),
+            ease: cubicBezier(0.16, 1, 0.3, 1),
+          });
+        },
+        { threshold: 0.15 }
+      );
+      io.observe(hEl);
 
       cleanups.push(() => {
-        anim.cancel();
-        observer.revert();
+        io.disconnect();
         split.revert();
-      });
-    }
-
-    if (arcEl && manifestEl) {
-      const drawable = createDrawable(arcEl, 0, 0);
-      const scrollObs = onScroll({
-        target: manifestEl,
-        enter: { container: "bottom-=80", target: "top" },
-        leave: { container: "top+=120", target: "bottom" },
-        sync: 0.75,
-      });
-      const arcAnim = animate(drawable, {
-        draw: "0 1",
-        duration: 900,
-        ease: "outCubic",
-        autoplay: scrollObs,
-      });
-      cleanups.push(() => {
-        arcAnim.cancel();
-        scrollObs.revert();
-        arcEl.removeAttribute("stroke-dasharray");
-        arcEl.removeAttribute("stroke-dashoffset");
-        arcEl.removeAttribute("pathLength");
       });
     }
 
@@ -313,10 +330,6 @@ export function Chapters() {
           if (!entries.some((e) => e.isIntersecting)) return;
           obs.disconnect();
           animate(panelEl, {
-            clipPath: [
-              "inset(10% 0% 0% 0% round 20px)",
-              "inset(0% 0% 0% 0% round 20px)",
-            ],
             translateY: [24, 0],
             opacity: [0, 1],
             duration: 840,
@@ -334,16 +347,27 @@ export function Chapters() {
     };
   }, []);
 
-  // Continuous sticky scroll-runway progression (01 Scan -> 02 Layout -> 03 Check -> 04 Export)
+  // Continuous sticky scroll-runway progression driven by ResizeObserver cache (zero layout reads on scroll)
   useEffect(() => {
     const el = showcaseRef.current;
     if (!el) return;
 
-    const update = () => {
-      if (window.innerWidth < 1024) return;
-      const rect = el.getBoundingClientRect();
-      const travel = Math.max(1, el.offsetHeight - window.innerHeight);
-      const p = clamp01(-rect.top / travel);
+    let lastActiveIdx = 0;
+
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      showcaseMetricsRef.current = {
+        docTop: r.top + window.scrollY,
+        travel: Math.max(1, el.offsetHeight - vh),
+        isDesktop: window.innerWidth >= 1024,
+      };
+    };
+
+    const update = (scrollY = scrollStore.get().scroll) => {
+      const m = showcaseMetricsRef.current;
+      if (!m.isDesktop) return;
+      const p = clamp01((scrollY - m.docTop) / m.travel);
 
       if (verticalBarRef.current) {
         verticalBarRef.current.style.transform = `scaleY(${p.toFixed(4)})`;
@@ -352,33 +376,47 @@ export function Chapters() {
         bottomBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
       }
 
-      // Scrub smoothly across all 20 frames (001 -> 020) over the 320vh sticky runway
       targetProgressRef.current = p;
 
       const nextIndex = p < 0.25 ? 0 : p < 0.5 ? 1 : p < 0.75 ? 2 : 3;
-      setActiveIndex((prev) => (prev === nextIndex ? prev : nextIndex));
+      if (nextIndex !== lastActiveIdx) {
+        lastActiveIdx = nextIndex;
+        applyActiveIndex(nextIndex);
+      }
     };
 
+    measure();
     update();
-    const unsub = scrollStore.subscribe(update);
-    window.addEventListener("resize", update, { passive: true });
+
+    const ro = new ResizeObserver(() => {
+      measure();
+      update();
+    });
+    ro.observe(el);
+
+    const onResize = () => {
+      measure();
+      update();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    const unsub = scrollStore.subscribe((s) => update(s.scroll));
+
     return () => {
+      ro.disconnect();
       unsub();
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
   const handleSelectChapter = (idx: number) => {
     const spec = CHAPTERS[idx];
-    const el = showcaseRef.current;
-    if (el && window.innerWidth >= 1024) {
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const travel = Math.max(1, el.offsetHeight - window.innerHeight);
-      scrollStore.scrollTo(top + spec.stopP * travel);
+    const m = showcaseMetricsRef.current;
+    if (m.isDesktop) {
+      scrollStore.scrollTo(m.docTop + spec.stopP * m.travel);
       return;
     }
 
-    setActiveIndex(idx);
+    applyActiveIndex(idx);
     targetProgressRef.current = spec.stopP;
     const progEl = stagePanelRef.current?.querySelector(
       '[data-progression-root="true"]'
@@ -403,7 +441,6 @@ export function Chapters() {
           className="pointer-events-none absolute -left-[8%] top-0 h-full w-[116%] opacity-90"
         >
           <path
-            ref={arcPathRef}
             d="M -60 40 C 380 40, 420 480, 320 560"
             stroke="#1A2FFB"
             strokeWidth="36"
@@ -415,6 +452,7 @@ export function Chapters() {
           <div className="col-span-12 lg:col-span-7">
             <h2
               ref={manifestHeadingRef}
+              data-scroll-skew="true"
               className="font-medium text-black"
               style={{
                 fontSize: "clamp(40px, 5.8vw, 84px)",
@@ -467,41 +505,31 @@ export function Chapters() {
 
               <div className="flex flex-col divide-y divide-black/10 border-y border-black/10">
                 {CHAPTERS.map((chapter, idx) => {
-                  const isActive = idx === activeIndex;
+                  const initialActive = idx === 0;
                   return (
                     <button
                       key={chapter.id}
+                      ref={(el) => {
+                        chapterBtnRefs.current[idx] = el;
+                      }}
                       type="button"
+                      data-active={initialActive ? "true" : "false"}
                       onClick={() => handleSelectChapter(idx)}
-                      aria-pressed={isActive}
-                      className="group relative flex flex-col gap-2 py-5 pl-6 text-left transition-all duration-300 ease-[cubic-bezier(0.35,0,0,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
+                      aria-pressed={initialActive}
+                      className="group relative flex flex-col gap-2 py-5 pl-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
                     >
-                      <span
-                        className={`text-sm font-medium transition-colors duration-300 ${
-                          isActive ? "text-[#1A2FFB]" : "text-black/45"
-                        }`}
-                      >
+                      <span className="text-sm font-medium text-black/45 transition-opacity duration-200 group-data-[active=true]:text-[#1A2FFB]">
                         {chapter.stepNum} · {chapter.label}
                       </span>
 
                       <h3
-                        className={`text-2xl font-medium transition-all duration-300 sm:text-3xl ${
-                          isActive
-                            ? "translate-x-1 text-black"
-                            : "text-black/50 group-hover:text-black"
-                        }`}
+                        className="text-2xl font-medium text-black/45 transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:text-black group-data-[active=true]:translate-x-1 group-data-[active=true]:text-black sm:text-3xl"
                         style={{ lineHeight: 1.05, letterSpacing: "-0.02em" }}
                       >
                         {chapter.title}
                       </h3>
 
-                      <p
-                        className={`text-[15px] leading-[1.55] transition-all duration-300 ${
-                          isActive
-                            ? "mt-1 max-h-36 text-black/75 opacity-100"
-                            : "max-h-0 overflow-hidden text-black/55 opacity-0"
-                        }`}
-                      >
+                      <p className="text-[15px] leading-[1.55] text-black/45 opacity-45 transition-opacity duration-300 group-data-[active=true]:text-black/75 group-data-[active=true]:opacity-100">
                         {chapter.body}
                       </p>
                     </button>

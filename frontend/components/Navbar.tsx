@@ -1,33 +1,68 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 
 export function Navbar() {
-  const [hidden, setHidden] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
+    const headerEl = headerRef.current;
+    if (!headerEl) return;
+
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let prevScrolled = "";
+    let prevHidden = "";
+    let prevOverDark = "";
+    let heroEnd = window.innerHeight * 1.9;
 
-    const unsub = scrollStore.subscribe((state) => {
-      setScrolled(state.scroll > 32);
-      if (motionQuery.matches || menuOpen) {
-        setHidden(false);
-        return;
-      }
-      if (state.scroll > 80 && state.direction === 1) {
-        setHidden(true);
-      } else if (state.direction === -1 || state.scroll <= 48) {
-        setHidden(false);
-      }
-    });
+    const overviewEl = document.getElementById("overview");
+    const measureHero = () => {
+      heroEnd = overviewEl ? overviewEl.offsetHeight : window.innerHeight * 1.9;
+    };
+    measureHero();
+    const ro = overviewEl ? new ResizeObserver(measureHero) : null;
+    if (overviewEl && ro) ro.observe(overviewEl);
 
-    return () => unsub();
+    const sync = (state: ReturnType<typeof scrollStore.get>) => {
+      const nextScrolled = state.scroll > 32 ? "true" : "false";
+      if (nextScrolled !== prevScrolled) {
+        prevScrolled = nextScrolled;
+        headerEl.dataset.scrolled = nextScrolled;
+      }
+
+      const nextOverDark = state.scroll < heroEnd - 48 ? "true" : "false";
+      if (nextOverDark !== prevOverDark) {
+        prevOverDark = nextOverDark;
+        headerEl.dataset.overDark = nextOverDark;
+      }
+
+      let nextHidden = "false";
+      if (!motionQuery.matches && !menuOpen) {
+        if (state.scroll > 80 && state.direction === 1) {
+          nextHidden = "true";
+        } else if (state.direction === -1 || state.scroll <= 48) {
+          nextHidden = "false";
+        } else {
+          nextHidden = prevHidden || "false";
+        }
+      }
+      if (nextHidden !== prevHidden) {
+        prevHidden = nextHidden;
+        headerEl.dataset.hidden = nextHidden;
+      }
+    };
+
+    sync(scrollStore.get());
+    const unsub = scrollStore.subscribe(sync);
+    return () => {
+      ro?.disconnect();
+      unsub();
+    };
   }, [menuOpen]);
 
   useEffect(() => {
@@ -55,41 +90,28 @@ export function Navbar() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-40 h-16 transition-all duration-300 ease-[cubic-bezier(0.35,0,0,1)] focus-within:translate-y-0 ${
-          hidden && !menuOpen ? "-translate-y-full" : "translate-y-0"
-        } ${
-          scrolled
-            ? "bg-gradient-to-b from-[#F0F1FA]/95 via-[#F0F1FA]/75 to-transparent backdrop-blur-[6px]"
-            : "bg-transparent"
-        }`}
+        ref={headerRef}
+        data-scrolled="false"
+        data-hidden="false"
+        data-over-dark="true"
+        className="group fixed inset-x-0 top-0 z-40 h-16 translate-y-0 bg-transparent transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[hidden=true]:-translate-y-full data-[over-dark=false]:data-[scrolled=true]:bg-[#F0F1FA]/92 data-[over-dark=true]:data-[scrolled=true]:bg-[#07080C]/85 focus-within:translate-y-0"
       >
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-[25px] min-[812px]:px-[max(5vw,40px)]">
           <Link
             href="/"
-            className="text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70"
+            className="text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70 group-data-[over-dark=true]:text-[#F0F1FA]"
           >
             {BRAND.name}
           </Link>
 
           <div className="flex items-center gap-2.5">
-            <a
-              href={BRAND.primaryCta.href}
-              data-cursor={BRAND.primaryCta.badge}
-              className="lusion-pill h-9 border border-black/10 bg-[#0E1017] px-4 text-xs font-medium text-white hover:border-[#1A2FFB]"
-            >
-              <span>{BRAND.primaryCta.label}</span>
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] text-white/85">
-                {BRAND.primaryCta.badge}
-              </span>
-            </a>
-
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-controls="site-nav-drawer"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex h-9 items-center gap-2 rounded-[100px] bg-[#E3E5F2] px-4 text-xs font-medium text-black transition-colors duration-200 hover:bg-[#D5D8EB]"
+              className="inline-flex h-9 items-center gap-2 rounded-[100px] bg-[#E3E5F2] px-4 text-xs font-medium text-black transition-colors duration-200 hover:bg-[#D5D8EB] group-data-[over-dark=true]:bg-white/15 group-data-[over-dark=true]:text-[#F0F1FA] group-data-[over-dark=true]:hover:bg-white/25"
             >
               <span>{menuOpen ? "Close" : "Menu"}</span>
               {menuOpen ? (

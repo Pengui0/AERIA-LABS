@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { scrollStore } from "@/components/SmoothScroll";
 
 function subscribeDesktopMotion(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
@@ -34,6 +35,7 @@ export function Cursor() {
 
   const dotRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
@@ -52,41 +54,46 @@ export function Cursor() {
       targetScale: 1,
       vScale: 0,
       visible: false,
+      settling: false,
       label: "",
+      interactive: false,
     };
-
-    let rafId = 0;
-    let lastTime = performance.now();
 
     const applyMode = (nextLabel: string, interactive: boolean) => {
       const ring = ringRef.current;
       const dot = dotRef.current;
+      const pill = pillRef.current;
       const span = labelRef.current;
-      if (!ring || !dot || !span) return;
+      if (!ring || !dot || !pill || !span) return;
 
       if (nextLabel !== state.label) {
         state.label = nextLabel;
         span.textContent = nextLabel;
       }
+      state.interactive = interactive;
 
       if (nextLabel) {
-        ring.dataset.mode = "label";
+        state.targetScale = 1;
         dot.style.opacity = "0";
-        state.targetScale = 1;
+        ring.style.opacity = "0";
+        pill.style.opacity = state.visible ? "1" : "0";
       } else if (interactive) {
-        ring.dataset.mode = "interactive";
+        state.targetScale = 1.95;
         dot.style.opacity = state.visible ? "1" : "0";
-        state.targetScale = 1.65;
+        ring.style.opacity = state.visible ? "1" : "0";
+        pill.style.opacity = "0";
       } else {
-        ring.dataset.mode = "default";
-        dot.style.opacity = state.visible ? "1" : "0";
         state.targetScale = 1;
+        dot.style.opacity = state.visible ? "1" : "0";
+        ring.style.opacity = state.visible ? "1" : "0";
+        pill.style.opacity = "0";
       }
     };
 
     const onPointerMove = (e: PointerEvent) => {
       state.targetX = e.clientX;
       state.targetY = e.clientY;
+      state.settling = true;
       if (!state.visible) {
         state.visible = true;
         state.dotX = e.clientX;
@@ -106,28 +113,30 @@ export function Cursor() {
 
     const onPointerLeave = () => {
       state.visible = false;
+      state.settling = false;
       if (dotRef.current) dotRef.current.style.opacity = "0";
       if (ringRef.current) ringRef.current.style.opacity = "0";
+      if (pillRef.current) pillRef.current.style.opacity = "0";
     };
 
     const onPointerDown = () => {
       state.targetScale = state.label ? 0.92 : 0.78;
+      state.settling = true;
     };
 
     const onPointerUp = () => {
-      state.targetScale = state.label ? 1 : 1.15;
+      state.targetScale = state.label ? 1 : state.interactive ? 1.95 : 1;
+      state.settling = true;
     };
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+    // Subscribes to the single Lenis rAF loop — zero extra requestAnimationFrame loops
+    const unsubFrame = scrollStore.subscribeFrame((_now, dt) => {
+      if (!state.visible || !state.settling) return;
 
-      // Dot tracks pointer with tight exponential smoothing
       const dotEase = 1 - Math.exp(-32 * dt);
       state.dotX += (state.targetX - state.dotX) * dotEase;
       state.dotY += (state.targetY - state.dotY) * dotEase;
 
-      // Ring follows with second-order spring damping (stiffness k, damping c)
       const k = 260;
       const c = 26;
       const ax = (state.targetX - state.ringX) * k - state.vx * c;
@@ -137,35 +146,41 @@ export function Cursor() {
       state.ringX += state.vx * dt;
       state.ringY += state.vy * dt;
 
-      // Scale spring
       const aScale = (state.targetScale - state.scale) * 280 - state.vScale * 24;
       state.vScale += aScale * dt;
       state.scale += state.vScale * dt;
 
       const dot = dotRef.current;
       const ring = ringRef.current;
+      const pill = pillRef.current;
       if (dot) {
-        dot.style.transform = `translate3d(${state.dotX}px, ${state.dotY}px, 0) translate(-50%, -50%)`;
-        if (!state.label) {
-          dot.style.opacity = state.visible ? "1" : "0";
-        }
+        dot.style.transform = `translate3d(${state.dotX.toFixed(1)}px, ${state.dotY.toFixed(1)}px, 0) translate(-50%, -50%)`;
       }
       if (ring) {
-        ring.style.transform = `translate3d(${state.ringX}px, ${state.ringY}px, 0) translate(-50%, -50%) scale(${state.scale.toFixed(3)})`;
-        ring.style.opacity = state.visible ? "1" : "0";
+        ring.style.transform = `translate3d(${state.ringX.toFixed(1)}px, ${state.ringY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${state.scale.toFixed(3)})`;
+      }
+      if (pill) {
+        pill.style.transform = `translate3d(${state.ringX.toFixed(1)}px, ${state.ringY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${state.scale.toFixed(3)})`;
       }
 
-      rafId = window.requestAnimationFrame(tick);
-    };
+      if (
+        Math.abs(state.targetX - state.ringX) < 0.15 &&
+        Math.abs(state.targetY - state.ringY) < 0.15 &&
+        Math.abs(state.vx) < 0.4 &&
+        Math.abs(state.vy) < 0.4 &&
+        Math.abs(state.targetScale - state.scale) < 0.005
+      ) {
+        state.settling = false;
+      }
+    });
 
-    rafId = window.requestAnimationFrame(tick);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      unsubFrame();
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("mouseleave", onPointerLeave);
       window.removeEventListener("pointerdown", onPointerDown);
@@ -184,20 +199,22 @@ export function Cursor() {
     >
       <div
         ref={dotRef}
-        style={{ mixBlendMode: "difference", opacity: 0 }}
-        className="fixed left-0 top-0 h-1.5 w-1.5 rounded-full bg-white will-change-transform"
+        style={{ opacity: 0 }}
+        className="fixed left-0 top-0 h-2 w-2 rounded-full border border-white/70 bg-black/85 transition-opacity duration-150 will-change-transform"
       />
 
       <div
         ref={ringRef}
-        data-mode="default"
         style={{ opacity: 0 }}
-        className="fixed left-0 top-0 flex h-8 w-8 items-center justify-center rounded-[100px] border border-white/80 bg-transparent text-white mix-blend-difference transition-[width,height,background-color,border-color,padding] duration-200 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[mode=interactive]:border-white data-[mode=label]:h-8 data-[mode=label]:w-auto data-[mode=label]:border-[#1A2FFB] data-[mode=label]:bg-[#1A2FFB] data-[mode=label]:px-3.5 data-[mode=label]:mix-blend-normal"
+        className="fixed left-0 top-0 h-8 w-8 rounded-full border border-black/45 bg-white/10 transition-opacity duration-150 will-change-transform"
+      />
+
+      <div
+        ref={pillRef}
+        style={{ opacity: 0 }}
+        className="fixed left-0 top-0 flex h-8 items-center justify-center rounded-[100px] border border-[#1A2FFB] bg-[#1A2FFB] px-3.5 text-white transition-opacity duration-150 will-change-transform"
       >
-        <span
-          ref={labelRef}
-          className="text-xs font-medium text-white empty:hidden"
-        />
+        <span ref={labelRef} className="text-xs font-medium text-white" />
       </div>
     </div>
   );

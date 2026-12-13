@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "re
 import { createAnimatable, spring, type AnimatableObject } from "animejs";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import { scrollStore } from "@/components/SmoothScroll";
 import { clamp01 } from "@/lib/sequence";
+
+const FOOTER_WORDMARK_CHARS = Array.from(BRAND.name.toUpperCase());
 
 interface FaqItem {
   readonly q: string;
@@ -32,9 +35,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
 
 export function Footer() {
   const linkRef = useRef<HTMLAnchorElement | null>(null);
+  const linkBoundsRef = useRef({ left: 0, top: 0, width: 1, height: 1 });
   const animRef = useRef<AnimatableObject | null>(null);
   const offsetRef = useRef({ x: 0, y: 0 });
   const reducedMotionRef = useRef(false);
+
+  const wordmarkWrapRef = useRef<HTMLDivElement | null>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
   const [email, setEmail] = useState("");
   const [submittedNote, setSubmittedNote] = useState<string | null>(null);
@@ -71,11 +78,143 @@ export function Footer() {
     };
   }, []);
 
+  // Huge footer wordmark where each letter is pushed by the cursor and springs back (transform only)
+  useEffect(() => {
+    const wrap = wordmarkWrapRef.current;
+    if (!wrap) return;
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const count = FOOTER_WORDMARK_CHARS.length;
+    const centersX = new Float32Array(count);
+    const centersY = new Float32Array(count);
+    const currX = new Float32Array(count);
+    const currY = new Float32Array(count);
+    const velX = new Float32Array(count);
+    const velY = new Float32Array(count);
+    let wrapDocTop = 0;
+    let ptrX = -9999;
+    let ptrY = -9999;
+    let ptrActive = false;
+    let settling = false;
+
+    const measureLetters = () => {
+      const wr = wrap.getBoundingClientRect();
+      wrapDocTop = wr.top + window.scrollY;
+      for (let i = 0; i < count; i++) {
+        const el = letterRefs.current[i];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        centersX[i] = r.left + r.width * 0.5;
+        centersY[i] = r.top + window.scrollY + r.height * 0.5;
+      }
+    };
+    measureLetters();
+
+    const ro = new ResizeObserver(measureLetters);
+    ro.observe(wrap);
+
+    const onEnter = () => {
+      measureLetters();
+    };
+    const onMove = (e: PointerEvent) => {
+      if (mq.matches || e.pointerType !== "mouse") return;
+      ptrX = e.clientX;
+      ptrY = e.clientY + scrollStore.get().scroll;
+      ptrActive = true;
+      settling = true;
+    };
+    const onLeave = () => {
+      ptrActive = false;
+      settling = true;
+    };
+
+    wrap.addEventListener("pointerenter", onEnter, { passive: true });
+    wrap.addEventListener("pointermove", onMove, { passive: true });
+    wrap.addEventListener("pointerleave", onLeave, { passive: true });
+
+    const unsubFrame = scrollStore.subscribeFrame((_now, dt) => {
+      if (!settling || mq.matches || document.hidden) return;
+      void wrapDocTop;
+
+      let maxEnergy = 0;
+      const radius = 165;
+      const k = 220;
+      const c = 18;
+
+      for (let i = 0; i < count; i++) {
+        const el = letterRefs.current[i];
+        if (!el) continue;
+
+        let targetX = 0;
+        let targetY = 0;
+        if (ptrActive) {
+          const dx = centersX[i] - ptrX;
+          const dy = centersY[i] - ptrY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < radius && dist > 0.5) {
+            const strength = Math.pow(1 - dist / radius, 1.5) * 42;
+            targetX = (dx / dist) * strength;
+            targetY = (dy / dist) * strength;
+          }
+        }
+
+        const ax = (targetX - currX[i]) * k - velX[i] * c;
+        const ay = (targetY - currY[i]) * k - velY[i] * c;
+        velX[i] += ax * dt;
+        velY[i] += ay * dt;
+        currX[i] += velX[i] * dt;
+        currY[i] += velY[i] * dt;
+
+        el.style.transform = `translate3d(${currX[i].toFixed(2)}px, ${currY[
+          i
+        ].toFixed(2)}px, 0)`;
+
+        maxEnergy = Math.max(
+          maxEnergy,
+          Math.abs(targetX - currX[i]),
+          Math.abs(targetY - currY[i]),
+          Math.abs(velX[i]) * 0.05,
+          Math.abs(velY[i]) * 0.05
+        );
+      }
+
+      if (!ptrActive && maxEnergy < 0.05) {
+        settling = false;
+        for (let i = 0; i < count; i++) {
+          const el = letterRefs.current[i];
+          if (el) el.style.transform = "";
+          currX[i] = 0;
+          currY[i] = 0;
+          velX[i] = 0;
+          velY[i] = 0;
+        }
+      }
+    });
+
+    return () => {
+      ro.disconnect();
+      unsubFrame();
+      wrap.removeEventListener("pointerenter", onEnter);
+      wrap.removeEventListener("pointermove", onMove);
+      wrap.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
+  const handleLinkEnter = (e: MouseEvent<HTMLAnchorElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    linkBoundsRef.current = {
+      left: rect.left,
+      top: rect.top,
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+    };
+  };
+
   const handleLinkMove = (e: MouseEvent<HTMLAnchorElement>) => {
     if (reducedMotionRef.current || !animRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = clamp01((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    const ny = clamp01((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+    const b = linkBoundsRef.current;
+    const nx = clamp01((e.clientX - b.left) / b.width) * 2 - 1;
+    const ny = clamp01((e.clientY - b.top) / b.height) * 2 - 1;
     animRef.current.x(nx * 16);
     animRef.current.y(ny * 10);
   };
@@ -99,7 +238,7 @@ export function Footer() {
   return (
     <footer
       id="faq"
-      className="bg-[#F0F1FA] px-[max(5vw,40px)] pt-[144px] pb-16 text-black max-[811px]:px-[25px]"
+      className="below-fold-section bg-[#F0F1FA] px-[max(5vw,40px)] pt-24 pb-16 text-black max-[811px]:px-[25px]"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* "+" divider row */}
@@ -119,9 +258,10 @@ export function Footer() {
             ref={linkRef}
             href={BRAND.primaryCta.href}
             data-cursor={BRAND.primaryCta.badge}
+            onMouseEnter={handleLinkEnter}
             onMouseMove={handleLinkMove}
             onMouseLeave={handleLinkLeave}
-            className="group inline-flex items-center gap-4 font-medium text-black transition-colors duration-300 hover:text-[#1A2FFB] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A2FFB] will-change-transform"
+            className="group inline-flex items-center gap-4 font-medium text-black transition-colors duration-300 hover:text-[#1A2FFB] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A2FFB]"
             style={{
               fontSize: "clamp(48px, 9vw, 132px)",
               lineHeight: 1.05,
@@ -236,8 +376,33 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom row (single Illustration note) */}
-        <div className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-8 text-xs text-black/55 min-[812px]:flex-row min-[812px]:items-center">
+        {/* Bottom row + interactive spring-letter huge footer wordmark */}
+        <div
+          ref={wordmarkWrapRef}
+          aria-label={BRAND.name}
+          className="mt-16 select-none overflow-hidden border-t border-black/10 pt-10 pb-6"
+        >
+          <div className="flex w-full items-baseline justify-between font-medium text-black">
+            {FOOTER_WORDMARK_CHARS.map((ch, idx) => (
+              <span
+                key={`${ch}-${idx}`}
+                ref={(el) => {
+                  letterRefs.current[idx] = el;
+                }}
+                style={{
+                  fontSize: "clamp(44px, 11.2vw, 168px)",
+                  lineHeight: 0.95,
+                  letterSpacing: "-0.03em",
+                }}
+                className="inline-block will-change-transform"
+              >
+                {ch === " " ? "\u00A0" : ch}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-6 text-xs text-black/55 min-[812px]:flex-row min-[812px]:items-center">
           <div className="flex flex-wrap items-center gap-4">
             <span className="font-semibold text-black">
               {BRAND.name}

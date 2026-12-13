@@ -6,15 +6,32 @@ import { View } from "@react-three/drei";
 import * as THREE from "three";
 import { scrollStore } from "@/components/SmoothScroll";
 
-const MAX_DPR = 2;
+import { adaptiveQuality } from "@/lib/adaptiveQuality";
+
+const MAX_DPR = 1.5;
 const IDLE_TIMEOUT_MS = 1600;
 
-const wakeListeners = new Set<(durationMs: number) => void>();
+let wakeUntilMs = 0;
+let viewportActive = true;
 const invalidateListeners = new Set<() => void>();
+const viewportListeners = new Set<(active: boolean) => void>();
 
 export function wakeStage(durationMs = IDLE_TIMEOUT_MS): void {
-  for (const listener of wakeListeners) {
-    listener(durationMs);
+  if (!viewportActive) return;
+  const target = performance.now() + durationMs;
+  if (target > wakeUntilMs) {
+    wakeUntilMs = target;
+  }
+  invalidateStage();
+}
+
+export function setStageViewportActive(active: boolean): void {
+  viewportActive = active;
+  for (const listener of viewportListeners) {
+    listener(active);
+  }
+  if (active) {
+    invalidateStage();
   }
 }
 
@@ -25,9 +42,10 @@ export function invalidateStage(): void {
 }
 
 function computeCappedDpr(): number {
+  const tierCap = adaptiveQuality.get().maxDpr;
   const nativeDpr =
     typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  return Math.max(1, Math.min(nativeDpr, MAX_DPR));
+  return Math.max(1, Math.min(nativeDpr, MAX_DPR, tierCap));
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -45,45 +63,39 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uVelocity;
   uniform vec2 uResolution;
   uniform float uStrength;
+  uniform float uScrollProgress;
+  uniform float uScrollVelocity;
+  uniform float uEffectDensity;
   varying vec2 vUv;
 
   void main() {
+    if (uEffectDensity < 0.5) {
+      gl_FragColor = texture2D(tDiffuse, vUv);
+      return;
+    }
+
     vec2 aspect = vec2(uResolution.x / max(1.0, uResolution.y), 1.0);
     float distCursor = distance(vUv * aspect, uCursor * aspect);
     float distTrail = distance(vUv * aspect, uTrail * aspect);
 
-    float speed = clamp(length(uVelocity), 0.0, 1.5);
+    float speed = clamp(length(uVelocity) + abs(uScrollVelocity) * 0.04, 0.0, 1.5);
     float cursorMask = exp(-distCursor * 5.2);
     float trailMask = exp(-distTrail * 3.8);
     float influence = (cursorMask * 0.7 + trailMask * 0.5) * speed * uStrength;
 
-    vec2 dir = normalize(uVelocity + vec2(0.0001));
-    vec2 warpUv = vUv - dir * influence * 0.018;
-    vec2 chromaOffset = dir * (0.002 + influence * 0.012);
+    vec2 dir = normalize(uVelocity + vec2(0.0001, uScrollVelocity * 0.01));
+    vec2 warpUv = vUv - dir * influence * 0.014;
+    vec2 chromaOffset = dir * (influence * 0.009);
 
     vec4 centerSample = texture2D(tDiffuse, warpUv);
     float r = texture2D(tDiffuse, warpUv + chromaOffset).r;
     float g = centerSample.g;
     float b = texture2D(tDiffuse, warpUv - chromaOffset).b;
-    float a = max(centerSample.a, max(
-      texture2D(tDiffuse, warpUv + chromaOffset).a,
-      texture2D(tDiffuse, warpUv - chromaOffset).a
-    ));
+    float a = centerSample.a;
 
-    // Subtle bloom tap on bright highlights
-    vec2 texel = 1.8 / max(uResolution, vec2(1.0));
-    vec3 bloomTap = (
-      texture2D(tDiffuse, warpUv + vec2(texel.x, 0.0)).rgb +
-      texture2D(tDiffuse, warpUv - vec2(texel.x, 0.0)).rgb +
-      texture2D(tDiffuse, warpUv + vec2(0.0, texel.y)).rgb +
-      texture2D(tDiffuse, warpUv - vec2(0.0, texel.y)).rgb
-    ) * 0.25;
-    float lum = dot(bloomTap, vec3(0.2126, 0.7152, 0.0722));
-    vec3 bloom = bloomTap * smoothstep(0.5, 1.0, lum) * 0.22;
-
-    // Subtle vignette over rendered WebGL views
-    float vig = 1.0 - smoothstep(0.55, 1.15, distance(vUv, vec2(0.5)));
-    vec3 color = (vec3(r, g, b) + bloom) * mix(0.88, 1.0, vig);
+    // Lightweight single-pass edge vignette without extra 4-tap texture reads
+    float vig = 1.0 - smoothstep(0.6, 1.18, distance(vUv, vec2(0.5)));
+    vec3 color = vec3(r, g, b) * mix(0.92, 1.0, vig);
 
     gl_FragColor = vec4(color, a);
   }
@@ -135,6 +147,9 @@ function PostProcessPipeline() {
         uVelocity: { value: new THREE.Vector2(0, 0) },
         uResolution: { value: new THREE.Vector2(1280, 720) },
         uStrength: { value: 1 },
+        uScrollProgress: { value: 0 },
+        uScrollVelocity: { value: 0 },
+        uEffectDensity: { value: 1 },
       },
     });
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -162,15 +177,22 @@ function PostProcessPipeline() {
   }, [invalidate]);
 
   useEffect(() => {
-    const res = resourcesRef.current;
-    if (!res) return;
-    const dpr = computeCappedDpr();
-    gl.setPixelRatio(dpr);
-    const targetW = Math.max(1, Math.round(size.width));
-    const targetH = Math.max(1, Math.round(size.height));
-    res.target.setSize(targetW, targetH);
-    res.material.uniforms.uResolution.value.set(targetW, targetH);
-    invalidate();
+    const applyQuality = () => {
+      const res = resourcesRef.current;
+      if (!res) return;
+      const dpr = computeCappedDpr();
+      gl.setPixelRatio(dpr);
+      const targetW = Math.max(1, Math.round(size.width * dpr));
+      const targetH = Math.max(1, Math.round(size.height * dpr));
+      res.target.setSize(targetW, targetH);
+      res.material.uniforms.uResolution.value.set(targetW, targetH);
+      res.material.uniforms.uEffectDensity.value = adaptiveQuality.get().effectDensity;
+      invalidate();
+    };
+
+    applyQuality();
+    const unsubQ = adaptiveQuality.subscribe(applyQuality);
+    return () => unsubQ();
   }, [gl, invalidate, size.height, size.width]);
 
   useEffect(() => {
@@ -229,11 +251,15 @@ function PostProcessPipeline() {
     p.vx *= Math.exp(-8 * dt);
     p.vy *= Math.exp(-8 * dt);
 
+    const sState = scrollStore.get();
     const u = res.material.uniforms;
     u.tDiffuse.value = res.target.texture;
     u.uCursor.value.set(p.cursorX, p.cursorY);
     u.uTrail.value.set(p.trailX, p.trailY);
     u.uVelocity.value.set(p.vx, p.vy);
+    u.uScrollProgress.value = sState.progress;
+    u.uScrollVelocity.value = sState.velocity;
+    u.uEffectDensity.value = adaptiveQuality.get().effectDensity;
     u.uStrength.value = p.reducedMotion ? 0 : 1;
 
     gl.setRenderTarget(null);
@@ -273,72 +299,57 @@ export function Stage() {
     () => false
   );
 
-  const [hidden, setHidden] = useState(false);
-  const [active, setActive] = useState(true);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (!isClient) return;
 
-    let idleTimer: number | null = window.setTimeout(() => {
-      setActive(false);
-    }, 2200);
-
-    const scheduleIdle = (durationMs: number) => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      setActive(true);
-      idleTimer = window.setTimeout(() => {
-        setActive(false);
-      }, durationMs);
+    const updatePauseState = () => {
+      setPaused(document.hidden || !viewportActive);
     };
 
-    const onVisibility = () => {
-      const isHidden = document.hidden;
-      setHidden(isHidden);
-      if (!isHidden) {
-        if (getReducedMotionSnapshot()) {
-          invalidateStage();
-        } else {
-          scheduleIdle(1200);
-        }
-      }
+    viewportListeners.add(updatePauseState);
+    const unsubViewport = () => {
+      viewportListeners.delete(updatePauseState);
     };
 
-    const onWake = (durationMs: number) => {
-      if (document.hidden) return;
-      if (getReducedMotionSnapshot()) {
-        invalidateStage();
+    // Single master Lenis rAF drives demand invalidation only while active motion decays
+    const unsubFrame = scrollStore.subscribeFrame((now) => {
+      if (document.hidden || !viewportActive || getReducedMotionSnapshot()) {
         return;
       }
-      scheduleIdle(durationMs);
-    };
-
-    const onPointer = () => onWake(IDLE_TIMEOUT_MS);
-    const onResize = () => {
-      invalidateStage();
-      onWake(900);
-    };
-
-    const unsubScroll = scrollStore.subscribe((s) => {
-      if (Math.abs(s.velocity) > 0.01) {
-        onWake(IDLE_TIMEOUT_MS);
-      } else if (getReducedMotionSnapshot()) {
+      if (now < wakeUntilMs) {
         invalidateStage();
       }
     });
 
-    wakeListeners.add(onWake);
+    const onVisibility = () => {
+      updatePauseState();
+      if (!document.hidden && viewportActive) {
+        invalidateStage();
+      }
+    };
+
+    const onPointer = () => wakeStage(900);
+    const onResize = () => invalidateStage();
+
+    const unsubScroll = scrollStore.subscribe((s) => {
+      if (!viewportActive || document.hidden) return;
+      if (Math.abs(s.velocity) > 0.01) {
+        wakeStage(600);
+      } else {
+        invalidateStage();
+      }
+    });
+
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pointermove", onPointer, { passive: true });
     window.addEventListener("pointerdown", onPointer, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
-      if (idleTimer !== null) {
-        window.clearTimeout(idleTimer);
-      }
-      wakeListeners.delete(onWake);
+      unsubViewport();
+      unsubFrame();
       unsubScroll();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pointermove", onPointer);
@@ -349,11 +360,7 @@ export function Stage() {
 
   if (!isClient) return null;
 
-  const frameloop: Frameloop = hidden
-    ? "never"
-    : active && !reducedMotion
-      ? "always"
-      : "demand";
+  const frameloop: Frameloop = paused || reducedMotion ? "never" : "demand";
 
   return (
     <div
@@ -371,6 +378,7 @@ export function Stage() {
       <Canvas
         frameloop={frameloop}
         dpr={[1, MAX_DPR]}
+        shadows={false}
         gl={{
           alpha: true,
           antialias: true,

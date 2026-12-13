@@ -120,13 +120,9 @@ export function Compare() {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
         animate(el, {
-          clipPath: [
-            "inset(10% 0% 0% 0% round 20px)",
-            "inset(0% 0% 0% 0% round 20px)",
-          ],
           translateY: [24, 0],
           opacity: [0, 1],
-          duration: 820,
+          duration: 760,
           ease: cubicBezier(0.16, 1, 0.3, 1),
         });
       },
@@ -140,7 +136,7 @@ export function Compare() {
   return (
     <section
       id="pricing"
-      className="bg-[#F0F1FA] px-[25px] pt-[144px] pb-[72px] text-black min-[812px]:px-[max(5vw,40px)]"
+      className="below-fold-section bg-[#F0F1FA] px-[25px] pt-24 pb-20 text-black min-[812px]:px-[max(5vw,40px)]"
     >
       <div className="mx-auto max-w-[1440px]">
         <div
@@ -156,6 +152,7 @@ export function Compare() {
         <div className="grid grid-cols-12 items-end gap-[2vw]">
           <div className="col-span-12 min-[812px]:col-span-8">
             <h2
+              data-scroll-skew="true"
               className="font-medium text-black"
               style={{
                 fontSize: "clamp(36px, 4.4vw, 64px)",

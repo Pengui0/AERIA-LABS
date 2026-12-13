@@ -6,6 +6,7 @@ import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 
 const LAYER_ASSETS = [
+  "/images/hero.webp",
   ...Array.from({ length: 20 }, (_, i) => {
     const num = String(i + 1).padStart(3, "0");
     return `/progression/frame_${num}.webp`;
@@ -65,12 +66,13 @@ export function Preloader() {
     const urls = isMobile
       ? [
           LAYER_ASSETS[0],
-          LAYER_ASSETS[5],
-          LAYER_ASSETS[10],
-          LAYER_ASSETS[15],
-          LAYER_ASSETS[19],
+          LAYER_ASSETS[1],
+          LAYER_ASSETS[6],
+          LAYER_ASSETS[11],
+          LAYER_ASSETS[16],
           LAYER_ASSETS[20],
-          LAYER_ASSETS[22],
+          LAYER_ASSETS[21],
+          LAYER_ASSETS[23],
         ]
       : [...LAYER_ASSETS];
     const totalTasks = urls.length + 1;
@@ -80,7 +82,6 @@ export function Preloader() {
     let targetPercent = 0;
     let displayedPercent = 0;
     let exiting = false;
-    let rafId = 0;
 
     const updateTarget = () => {
       targetPercent = Math.min(
@@ -93,6 +94,7 @@ export function Preloader() {
       if (exiting) return;
       exiting = true;
       targetPercent = 100;
+      window.dispatchEvent(new Event("aeria-preloader-exit"));
 
       const overlay = overlayRef.current;
       if (!overlay) {
@@ -102,8 +104,9 @@ export function Preloader() {
       }
 
       animate(overlay, {
-        clipPath: ["inset(0% 0% 0% 0%)", "inset(0% 0% 100% 0%)"],
-        duration: 720,
+        translateY: ["0%", "-100%"],
+        opacity: [1, 0],
+        duration: 640,
         ease: cubicBezier(0.16, 1, 0.3, 1),
         onComplete: () => {
           scrollStore.start();
@@ -112,7 +115,8 @@ export function Preloader() {
       });
     };
 
-    const tick = () => {
+    const unsubFrame = scrollStore.subscribeFrame(() => {
+      if (exiting) return;
       displayedPercent += (targetPercent - displayedPercent) * 0.18;
       if (Math.abs(targetPercent - displayedPercent) < 0.35) {
         displayedPercent = targetPercent;
@@ -128,12 +132,8 @@ export function Preloader() {
 
       if (rounded >= 100 && completedTasks >= totalTasks) {
         startExit();
-        return;
       }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
+    });
 
     document.fonts.ready
       .catch(() => undefined)
@@ -187,7 +187,7 @@ export function Preloader() {
     return () => {
       controller.abort();
       window.clearTimeout(failsafe);
-      window.cancelAnimationFrame(rafId);
+      unsubFrame();
       scrollStore.start();
     };
   }, [dismissed, isClient, reducedMotion]);
@@ -202,8 +202,7 @@ export function Preloader() {
       role="status"
       aria-live="polite"
       aria-label={`Loading ${BRAND.name}`}
-      style={{ clipPath: "inset(0% 0% 0% 0%)" }}
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#07080C] px-[25px] py-8 text-[#F0F1FA] min-[812px]:px-[max(5vw,40px)] min-[812px]:py-12"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#07080C] px-[25px] py-8 text-[#F0F1FA] will-change-transform min-[812px]:px-[max(5vw,40px)] min-[812px]:py-12"
     >
       <div className="flex items-center justify-between text-sm font-medium text-white/70">
         <span>{BRAND.name}</span>

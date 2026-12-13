@@ -90,6 +90,7 @@ function FeatureCardItem({
 }) {
   const mediaInnerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cardBoundsRef = useRef({ left: 0, top: 0, width: 1, height: 1 });
   const animRef = useRef<AnimatableObject | null>(null);
   const stateRef = useRef({ tx: 0, ty: 0 });
   const reducedMotionRef = useRef(false);
@@ -129,7 +130,7 @@ function FeatureCardItem({
               videoEl.pause();
             }
           },
-          { threshold: 0.05 }
+          { rootMargin: "220px 0px", threshold: 0.01 }
         );
         videoIo.observe(videoEl);
       }
@@ -153,11 +154,21 @@ function FeatureCardItem({
     };
   }, []);
 
+  const handleMouseEnter = (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    cardBoundsRef.current = {
+      left: r.left,
+      top: r.top,
+      width: Math.max(1, r.width),
+      height: Math.max(1, r.height),
+    };
+  };
+
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
     if (reducedMotionRef.current || !animRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = clamp01((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    const ny = clamp01((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+    const b = cardBoundsRef.current;
+    const nx = clamp01((e.clientX - b.left) / b.width) * 2 - 1;
+    const ny = clamp01((e.clientY - b.top) / b.height) * 2 - 1;
     animRef.current.tx(nx * 14);
     animRef.current.ty(ny * 10);
   };
@@ -172,6 +183,7 @@ function FeatureCardItem({
     <article
       ref={registerRef}
       data-cursor="View"
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className={`group opacity-0 ${offsetClass}`}
@@ -180,7 +192,7 @@ function FeatureCardItem({
       <div className="grain-surface relative aspect-[100/65] w-full overflow-hidden rounded-[15px] bg-[linear-gradient(145deg,#07080C_0%,#121626_100%)]">
         <div
           ref={mediaInnerRef}
-          className="flex h-full w-full items-center justify-center will-change-transform"
+          className="flex h-full w-full items-center justify-center"
         >
           {card.videoSrc ? (
             <>
@@ -190,8 +202,7 @@ function FeatureCardItem({
                 muted
                 loop
                 playsInline
-                autoPlay
-                preload="metadata"
+                preload="none"
                 aria-label={card.title}
                 className={`h-full w-full object-cover ${
                   card.videoClassName ?? ""
@@ -210,6 +221,10 @@ function FeatureCardItem({
               <img
                 src={card.imageSrc}
                 alt={card.title}
+                width={1280}
+                height={832}
+                decoding="async"
+                loading="lazy"
                 onLoad={() => setImageReady(true)}
                 onError={() => setImageReady(false)}
                 className={`h-full w-full object-cover ${
@@ -244,7 +259,7 @@ function FeatureCardItem({
 
         <span
           aria-hidden="true"
-          className="mt-1 inline-flex h-9 w-9 shrink-0 -translate-x-2 items-center justify-center rounded-[100px] border border-black/15 text-black opacity-0 transition-all duration-300 ease-[cubic-bezier(.35,0,0,1)] group-hover:translate-x-0 group-hover:border-[#1A2FFB] group-hover:bg-[#1A2FFB] group-hover:text-white group-hover:opacity-100"
+          className="mt-1 inline-flex h-9 w-9 shrink-0 -translate-x-2 items-center justify-center rounded-[100px] border border-black/15 text-black opacity-0 transition-[transform,opacity,background-color,border-color,color] duration-300 ease-[cubic-bezier(.35,0,0,1)] group-hover:translate-x-0 group-hover:border-[#1A2FFB] group-hover:bg-[#1A2FFB] group-hover:text-white group-hover:opacity-100"
         >
           <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
         </span>
@@ -284,14 +299,10 @@ export function FeatureCards() {
         }
 
         animate(targets, {
-          clipPath: [
-            "inset(14% 0% 0% 0% round 15px)",
-            "inset(0% 0% 0% 0% round 15px)",
-          ],
           translateY: [24, 0],
           opacity: [0, 1],
-          duration: 820,
-          delay: stagger(90),
+          duration: 780,
+          delay: stagger(80),
           ease: cubicBezier(0.16, 1, 0.3, 1),
         });
       },
@@ -305,7 +316,7 @@ export function FeatureCards() {
   return (
     <section
       id="features"
-      className="bg-[#F0F1FA] px-[25px] pt-14 pb-[112px] text-black min-[812px]:px-[max(5vw,40px)] min-[812px]:pt-20"
+      className="below-fold-section bg-[#F0F1FA] px-[25px] pt-14 pb-[112px] text-black min-[812px]:px-[max(5vw,40px)] min-[812px]:pt-20"
     >
       <div className="mx-auto max-w-[1440px]">
         <div className="grid grid-cols-12 items-end gap-[2vw]">

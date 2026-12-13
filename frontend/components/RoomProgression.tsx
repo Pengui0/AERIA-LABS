@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { scrollStore } from "@/components/SmoothScroll";
+import { adaptiveQuality } from "@/lib/adaptiveQuality";
 import { clamp01 } from "@/lib/sequence";
 
 export const PROGRESSION_FRAME_COUNT = 20;
@@ -104,14 +105,17 @@ export function RoomProgression({
     let lastDrawnFloat = -1;
     let canvasCssW = 1280;
     let canvasCssH = 720;
-    let rafId = 0;
-    let lastTickTime = 0;
     let dirty = true;
+    let isVisible = true;
+    let needsDraw = true;
 
     const resizeCanvas = () => {
       const rect = wrap.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(
+        adaptiveQuality.get().maxDpr,
+        window.devicePixelRatio || 1
+      );
       canvasCssW = Math.max(1, Math.round(rect.width * dpr));
       canvasCssH = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== canvasCssW || canvas.height !== canvasCssH) {
@@ -121,6 +125,7 @@ export function RoomProgression({
         ctx.imageSmoothingQuality = "high";
         lastDrawnFloat = -1;
         dirty = true;
+        needsDraw = true;
       }
     };
 
@@ -128,7 +133,6 @@ export function RoomProgression({
       const lo = Math.floor(floatIdx);
       const hi = Math.min(frameCount - 1, Math.ceil(floatIdx));
       const rawFrac = floatIdx - lo;
-      // Smoothstep optical crossfade keeps transitions fluid between keyframes
       const smoothFrac = rawFrac * rawFrac * (3 - 2 * rawFrac);
 
       const loBmp = bitmaps[lo] ?? bitmaps.find((b) => b !== null) ?? null;
@@ -149,20 +153,15 @@ export function RoomProgression({
       lastDrawnFloat = floatIdx;
     };
 
-    const scheduleTick = () => {
-      if (rafId !== 0 || document.hidden || signal.aborted) return;
-      lastTickTime = performance.now();
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    const tick = (now: number) => {
-      rafId = 0;
-      if (signal.aborted || document.hidden) return;
-
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickTime) / 1000));
-      lastTickTime = now;
+    // Subscribes to the single Lenis rAF loop — zero separate requestAnimationFrame loops
+    const unsubFrame = scrollStore.subscribeFrame((_now, dt) => {
+      if (signal.aborted || document.hidden || !isVisible) return;
 
       const target = clamp01(targetProgressRef.current ?? 0);
+      if (!needsDraw && !dirty && Math.abs(target - currentProgress) <= 0.0004) {
+        return;
+      }
+
       if (reducedMotion) {
         currentProgress = target;
       } else {
@@ -179,47 +178,53 @@ export function RoomProgression({
         drawFrameAt(floatIdx);
       }
 
-      if (!reducedMotion && Math.abs(target - currentProgress) > 0.0004) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
+      needsDraw = !reducedMotion && Math.abs(target - currentProgress) > 0.0004;
+    });
 
     resizeCanvas();
 
     const resizeObs = new ResizeObserver(() => {
       resizeCanvas();
-      scheduleTick();
     });
     resizeObs.observe(wrap);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) {
+          needsDraw = true;
+        }
+      },
+      { threshold: 0.01 }
+    );
+    io.observe(wrap);
+
+    const unsubQuality = adaptiveQuality.subscribe(() => {
+      resizeCanvas();
+    });
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       reducedMotion = e.matches;
       dirty = true;
-      scheduleTick();
+      needsDraw = true;
     };
     mediaQuery.addEventListener("change", onMotionChange);
 
     const onVisibility = () => {
-      if (document.hidden) {
-        if (rafId !== 0) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-      } else {
+      if (!document.hidden && isVisible) {
         dirty = true;
-        scheduleTick();
+        needsDraw = true;
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
     const unsubScroll = scrollStore.subscribe(() => {
-      scheduleTick();
+      needsDraw = true;
     });
 
-    // Wake periodically on prop updates from manual tab clicks
     const wakeHandler = () => {
       dirty = true;
-      scheduleTick();
+      needsDraw = true;
     };
     wrap.addEventListener("progression-wake", wakeHandler);
 
@@ -246,7 +251,7 @@ export function RoomProgression({
             }
             bitmaps[idx] = bmp;
             dirty = true;
-            scheduleTick();
+            needsDraw = true;
           } catch {
             // Keep smooth fallback cleanly if a frame is aborted
           }
@@ -262,9 +267,9 @@ export function RoomProgression({
 
     return () => {
       controller.abort();
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
+      unsubFrame();
+      io.disconnect();
+      unsubQuality();
       resizeObs.disconnect();
       unsubScroll();
       mediaQuery.removeEventListener("change", onMotionChange);
@@ -294,13 +299,17 @@ export function RoomProgression({
         ref={posterRef}
         src={posterUrl}
         alt={ariaLabel}
+        width={1280}
+        height={720}
+        decoding="async"
+        loading="lazy"
         className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-300 ${
           fit === "contain" ? "object-contain" : "object-cover"
         }`}
       />
       <canvas
         ref={canvasRef}
-        className="relative z-[1] block h-full w-full will-change-transform"
+        className="relative z-[1] block h-full w-full"
       />
     </div>
   );
