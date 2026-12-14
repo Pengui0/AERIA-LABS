@@ -55,6 +55,36 @@ html {
   color: var(--foreground);
 }
 
+html[data-theme="inverted"] {
+  --bg: #07080c;
+  --foreground: #f0f1fa;
+  --surface: #0b0c11;
+  --surface-elevated: #141724;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text-secondary: rgba(240, 241, 250, 0.72);
+  --text-muted: rgba(240, 241, 250, 0.52);
+}
+
+html.ink-no-trans,
+html.ink-no-trans * {
+  transition-duration: 0s !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
 body {
   background-color: var(--bg);
   color: var(--foreground);
