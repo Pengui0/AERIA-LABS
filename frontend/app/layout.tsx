@@ -28,9 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${instrumentSans.variable} h-full antialiased`}
+      className={`${instrumentSans.variable} antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground font-sans font-normal flex flex-col selection:bg-accent selection:text-white">
+      <body className="min-h-screen bg-background text-foreground font-sans font-normal flex flex-col selection:bg-accent selection:text-white">
         {children}
       </body>
     </html>

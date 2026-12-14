@@ -257,7 +257,7 @@ export function HangingTag() {
 
   if (reducedMotion) {
     return (
-      <div className="fixed top-3.5 right-[max(calc(5vw+114px),146px)] z-40 hidden min-[640px]:block">
+      <div className="fixed top-3.5 right-[max(calc(5vw+168px),250px)] z-40 hidden min-[640px]:block">
         <a
           href={BRAND.primaryCta.href}
           className="inline-flex h-9 items-center gap-1.5 rounded-[100px] border border-white/20 bg-[#F5A623] px-4 text-xs font-medium text-[#07080C]"
@@ -273,7 +273,7 @@ export function HangingTag() {
     <div
       ref={boxRef}
       style={{ width: CANVAS_W, height: CANVAS_H }}
-      className="pointer-events-none fixed top-0 right-[max(calc(5vw+20px),120px)] z-40 hidden min-[640px]:block"
+      className="pointer-events-none fixed top-0 right-[max(calc(5vw+84px),206px)] z-40 hidden min-[640px]:block"
     >
       <canvas
         ref={canvasRef}

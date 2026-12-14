@@ -342,8 +342,8 @@ export function getOrBuildInkKeyframes(
     cached &&
     cached.vw === vw &&
     cached.vh === vh &&
-    Math.abs(cached.ox - ox) < 32 &&
-    Math.abs(cached.oy - oy) < 32
+    Math.abs(cached.ox - ox) < 96 &&
+    Math.abs(cached.oy - oy) < 96
   ) {
     return inverted ? cached.toInverted : cached.toLight;
   }

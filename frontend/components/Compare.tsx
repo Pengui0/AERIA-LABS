@@ -266,8 +266,102 @@ export function Compare() {
               </label>
             </div>
 
-            {/* Table Content */}
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Accordion List (zero horizontal overflow or clipping under 768px) */}
+            <div className="divide-y divide-black/[0.08] md:hidden [[data-theme=inverted]_&]:divide-white/[0.07]">
+              {filteredRows.length === 0 ? (
+                <div className="px-5 py-10 text-center text-sm text-black/50 [[data-theme=inverted]_&]:text-white/50">
+                  No checks matched &ldquo;{query}&rdquo;.
+                </div>
+              ) : (
+                filteredRows.map((row) => {
+                  const isOpen = Boolean(expandedIds[row.id]);
+                  const isHighlight = row.status === "paywall-gap";
+                  return (
+                    <div
+                      key={row.id}
+                      className={
+                        isHighlight
+                          ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] [[data-theme=inverted]_&]:border-l-[#FF6B63] [[data-theme=inverted]_&]:bg-[#FF4C41]/[0.09]"
+                          : ""
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleRow(row.id)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-start justify-between gap-3 px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A2FFB]"
+                      >
+                        <div className="flex min-w-0 items-start gap-2.5">
+                          <ChevronRight
+                            className={`mt-0.5 h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 [[data-theme=inverted]_&]:text-white/45 ${
+                              isOpen
+                                ? "rotate-90 text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#4DA3FF]"
+                                : ""
+                            }`}
+                            strokeWidth={1.7}
+                          />
+                          <div className="min-w-0">
+                            <div className="text-[14px] font-medium leading-[1.35] text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
+                              {row.check}
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] tabular-nums text-black/45 [[data-theme=inverted]_&]:text-white/40">
+                              <span>{row.runId}</span>
+                              <span>·</span>
+                              <span>{row.owner}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="shrink-0 pt-0.5">
+                          <StatusText
+                            status={row.status}
+                            label={row.statusLabel}
+                          />
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="border-t border-black/[0.06] bg-[#F7F8FC] px-4 py-3.5 pl-10 [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
+                          <p className="text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
+                            {row.detail}
+                          </p>
+                          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-black/[0.06] pt-2.5 text-[11px] [[data-theme=inverted]_&]:border-white/[0.06]">
+                            <div>
+                              <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
+                                Polycam / CubiCasa
+                              </span>
+                              <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
+                                {row.peersScan}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
+                                Others
+                              </span>
+                              <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
+                                {row.peersCad}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {row.artifacts.map((artifact) => (
+                              <span
+                                key={artifact}
+                                className="rounded-[6px] border border-black/10 bg-white px-2 py-0.5 text-[11px] tabular-nums text-black/75 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
+                              >
+                                {artifact}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Table Content */}
+            <div className="hidden overflow-x-auto md:block">
               <div className="min-w-[760px]">
                 {/* Header Row */}
                 <div className="grid grid-cols-12 items-center border-b border-black/10 px-6 py-3 text-xs font-medium text-black/45 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/45">

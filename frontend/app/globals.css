@@ -116,42 +116,44 @@ h4 {
   font-weight: 500;
 }
 
-/* Pill button with 0.4s accent fill */
-.lusion-pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: var(--radius-pill);
-  font-weight: 500;
-  overflow: hidden;
-  transition:
-    color 0.4s var(--ease-ui),
-    border-color 0.4s var(--ease-ui),
-    transform 0.4s var(--ease-ui);
-}
+/* Pill button with 0.4s accent fill (layered cleanly so responsive display utilities like hidden work) */
+@layer components {
+  .lusion-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+    overflow: hidden;
+    transition:
+      color 0.4s var(--ease-ui),
+      border-color 0.4s var(--ease-ui),
+      transform 0.4s var(--ease-ui);
+  }
 
-.lusion-pill::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: var(--accent);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.4s var(--ease-ui);
-  z-index: 0;
-}
+  .lusion-pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--accent);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.4s var(--ease-ui);
+    z-index: 0;
+  }
 
-.lusion-pill:hover::before,
-.lusion-pill:focus-visible::before {
-  transform: scaleY(1);
-}
+  .lusion-pill:hover::before,
+  .lusion-pill:focus-visible::before {
+    transform: scaleY(1);
+  }
 
-.lusion-pill > * {
-  position: relative;
-  z-index: 1;
+  .lusion-pill > * {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,8 +168,7 @@ h4 {
   position: relative;
 }
 
-/* Below-the-fold sections skip layout/paint work when offscreen */
+/* Allow full native height evaluation so Lenis never locks short of footer on dynamic sections */
 .below-fold-section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 960px;
+  position: relative;
 }

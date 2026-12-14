@@ -243,13 +243,29 @@ export function SmoothScroll() {
     const unsubscribe = lenis.on("scroll", syncFromLenis);
     syncFromLenis(lenis);
 
+    const resizeLenis = () => {
+      lenis.resize();
+      syncFromLenis(lenis);
+    };
+    const docRo = new ResizeObserver(resizeLenis);
+    docRo.observe(document.body);
+    docRo.observe(document.documentElement);
+    window.addEventListener("load", resizeLenis);
+
     let rafId = 0;
     let prevTime = performance.now();
     let rescanTimer = 0;
+    let lastKnownHeight = document.documentElement.scrollHeight;
     const raf = (time: number) => {
       const deltaMs = time - prevTime;
       prevTime = time;
       const dtSec = Math.min(0.05, Math.max(0.001, deltaMs / 1000));
+
+      const curHeight = document.documentElement.scrollHeight;
+      if (curHeight !== lastKnownHeight) {
+        lastKnownHeight = curHeight;
+        lenis.resize();
+      }
 
       adaptiveQuality.recordFrame(deltaMs);
       lenis.raf(time);
@@ -375,6 +391,8 @@ export function SmoothScroll() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      docRo.disconnect();
+      window.removeEventListener("load", resizeLenis);
       unsubscribe();
       window.removeEventListener("pointerover", onMagEnter);
       window.removeEventListener("pointermove", onMagMove);

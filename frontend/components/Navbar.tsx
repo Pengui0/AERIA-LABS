@@ -1,22 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Contrast, Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
-import { themeStore } from "@/lib/themeStore";
 
 export function Navbar() {
   const headerRef = useRef<HTMLElement | null>(null);
-  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const themeMode = useSyncExternalStore(
-    themeStore.subscribe,
-    themeStore.get,
-    () => "light" as const
-  );
-  const isInverted = themeMode === "inverted";
 
   useEffect(() => {
     const headerEl = headerRef.current;
@@ -27,14 +19,23 @@ export function Navbar() {
     let prevHidden = "";
     let prevOverDark = "";
     let heroEnd = window.innerHeight * 1.9;
+    let cylTop = heroEnd;
+    let featuresEnd = heroEnd * 2;
 
     const overviewEl = document.getElementById("overview");
+    const cylEl = document.getElementById("capabilities-transition");
+    const featEl = document.getElementById("features");
     const measureHero = () => {
       heroEnd = overviewEl ? overviewEl.offsetHeight : window.innerHeight * 1.9;
+      if (cylEl) cylTop = cylEl.getBoundingClientRect().top + window.scrollY;
+      if (featEl) {
+        featuresEnd = featEl.getBoundingClientRect().top + window.scrollY + featEl.offsetHeight;
+      }
     };
     measureHero();
-    const ro = overviewEl ? new ResizeObserver(measureHero) : null;
-    if (overviewEl && ro) ro.observe(overviewEl);
+    const ro = new ResizeObserver(measureHero);
+    if (overviewEl) ro.observe(overviewEl);
+    if (featEl) ro.observe(featEl);
 
     const sync = (state: ReturnType<typeof scrollStore.get>) => {
       const nextScrolled = state.scroll > 32 ? "true" : "false";
@@ -43,7 +44,9 @@ export function Navbar() {
         headerEl.dataset.scrolled = nextScrolled;
       }
 
-      const nextOverDark = state.scroll < heroEnd - 48 ? "true" : "false";
+      const inHero = state.scroll < heroEnd - 48;
+      const inTheater = state.scroll >= cylTop - 48 && state.scroll < featuresEnd - 48;
+      const nextOverDark = inHero || inTheater ? "true" : "false";
       if (nextOverDark !== prevOverDark) {
         prevOverDark = nextOverDark;
         headerEl.dataset.overDark = nextOverDark;
@@ -68,28 +71,9 @@ export function Navbar() {
     sync(scrollStore.get());
     const unsub = scrollStore.subscribe(sync);
 
-    let idleId = 0;
-    const warm = () => {
-      const btn = toggleBtnRef.current;
-      if (!btn) return;
-      const r = btn.getBoundingClientRect();
-      themeStore.warmAt(r.left + r.width * 0.5, r.top + r.height * 0.5);
-    };
-    const timerId = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) {
-        idleId = window.requestIdleCallback(warm, { timeout: 1500 });
-      } else {
-        warm();
-      }
-    }, 900);
-
     return () => {
       ro?.disconnect();
       unsub();
-      window.clearTimeout(timerId);
-      if (idleId && "cancelIdleCallback" in window) {
-        window.cancelIdleCallback(idleId);
-      }
     };
   }, [menuOpen]);
 
@@ -115,16 +99,6 @@ export function Navbar() {
     }
   };
 
-  const handleToggleTheme = () => {
-    const btn = toggleBtnRef.current;
-    if (btn) {
-      const r = btn.getBoundingClientRect();
-      themeStore.toggleFromPoint(r.left + r.width * 0.5, r.top + r.height * 0.5);
-      return;
-    }
-    themeStore.toggleFromPoint((window.innerWidth || 1440) - 56, 32);
-  };
-
   return (
     <>
       <header
@@ -132,7 +106,7 @@ export function Navbar() {
         data-scrolled="false"
         data-hidden="false"
         data-over-dark="true"
-        className="group fixed inset-x-0 top-0 z-40 h-16 translate-y-0 bg-transparent transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[hidden=true]:-translate-y-full data-[over-dark=false]:data-[scrolled=true]:bg-[#F0F1FA]/92 data-[over-dark=true]:data-[scrolled=true]:bg-[#07080C]/85 [[data-theme=inverted]_&]:data-[over-dark=false]:data-[scrolled=true]:bg-[#07080C]/90 [[data-theme=inverted]_&]:data-[over-dark=true]:data-[scrolled=true]:bg-[#F0F1FA]/92 focus-within:translate-y-0"
+        className="group fixed inset-x-0 top-0 z-40 h-16 translate-y-0 bg-transparent transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[hidden=true]:-translate-y-full data-[over-dark=false]:data-[scrolled=true]:border-b data-[over-dark=false]:data-[scrolled=true]:border-black/[0.06] data-[over-dark=false]:data-[scrolled=true]:bg-[#F0F1FA]/96 data-[over-dark=true]:data-[scrolled=true]:bg-[#07080C]/92 [[data-theme=inverted]_&]:data-[over-dark=false]:data-[scrolled=true]:border-white/[0.08] [[data-theme=inverted]_&]:data-[over-dark=false]:data-[scrolled=true]:bg-[#07080C]/94 [[data-theme=inverted]_&]:data-[over-dark=true]:data-[scrolled=true]:bg-[#F0F1FA]/96 focus-within:translate-y-0"
       >
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-[25px] min-[812px]:px-[max(5vw,40px)]">
           <Link
@@ -142,7 +116,7 @@ export function Navbar() {
             {BRAND.name}
           </Link>
 
-          <div className="flex items-center gap-2.5">
+          <div className="mr-12 flex items-center gap-2.5 sm:mr-14">
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
@@ -157,25 +131,6 @@ export function Navbar() {
               ) : (
                 <Menu className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
-            </button>
-
-            {/* Circular top-right ink-wash theme toggle */}
-            <button
-              ref={toggleBtnRef}
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label={isInverted ? "Sweep ink to default theme" : "Sweep ink to inverted theme"}
-              aria-pressed={isInverted}
-              data-cursor="Ink"
-              data-magnetic="true"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/15 bg-white text-black shadow-[0_6px_18px_rgba(7,8,12,0.08)] transition-colors duration-200 hover:border-[#1A2FFB] hover:text-[#1A2FFB] group-data-[over-dark=true]:border-white/25 group-data-[over-dark=true]:bg-[#0B0C11] group-data-[over-dark=true]:text-[#F0F1FA] [[data-theme=inverted]_&]:border-white/25 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:group-data-[over-dark=true]:border-black/15 [[data-theme=inverted]_&]:group-data-[over-dark=true]:bg-white [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black"
-            >
-              <Contrast
-                className={`h-4 w-4 transition-transform duration-300 ${
-                  isInverted ? "rotate-180" : ""
-                }`}
-                strokeWidth={1.75}
-              />
             </button>
           </div>
         </div>

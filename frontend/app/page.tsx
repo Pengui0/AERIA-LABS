@@ -6,6 +6,7 @@ import { FeatureTheater } from "@/components/FeatureTheater";
 import { Footer } from "@/components/Footer";
 import { HangingTag } from "@/components/HangingTag";
 import { Hero } from "@/components/Hero";
+import { LampPullCord } from "@/components/LampPullCord";
 import { LightAsciiEnvironment } from "@/components/LightAsciiEnvironment";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
@@ -23,6 +24,7 @@ export default function HomePage() {
       <SurveyMarksCanvas />
       <Navbar />
       <HangingTag />
+      <LampPullCord />
       <ChapterRail />
 
       <div id="aeria-flow-root" className="relative">

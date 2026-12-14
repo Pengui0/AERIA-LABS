@@ -174,7 +174,7 @@ function LayerExplosionBand() {
         <div data-sticky-id="layers" className="lg:sticky lg:top-[84px]">
           <div
             ref={tiltRef}
-            className="relative mx-auto h-[380px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] [[data-theme=inverted]_&]:ring-white/15 sm:h-[480px] lg:h-[calc(100vh-140px)] lg:min-h-[420px] lg:max-h-[720px]"
+            className="relative mx-auto aspect-[4/3] min-h-[250px] max-h-[340px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] [[data-theme=inverted]_&]:ring-white/15 sm:aspect-auto sm:h-[480px] sm:max-h-none lg:h-[calc(100vh-140px)] lg:min-h-[420px] lg:max-h-[720px]"
           >
             <div
               aria-hidden="true"
@@ -264,7 +264,7 @@ export function Chapters() {
           aria-hidden="true"
           viewBox="0 0 1440 520"
           fill="none"
-          className="pointer-events-none absolute -left-[8%] top-0 h-full w-[116%] opacity-90"
+          className="pointer-events-none absolute -left-[8%] top-0 hidden h-full w-[116%] opacity-90 min-[812px]:block"
         >
           <path
             d="M -60 40 C 380 40, 420 480, 320 560"
@@ -276,6 +276,10 @@ export function Chapters() {
 
         <div className="relative z-10 grid grid-cols-12 items-end gap-[2vw]">
           <div className="col-span-12 lg:col-span-7">
+            <div
+              aria-hidden="true"
+              className="mb-5 h-[3px] w-12 rounded-full bg-[#1A2FFB] min-[812px]:hidden"
+            />
             <h2
               ref={manifestHeadingRef}
               data-scroll-skew="true"
