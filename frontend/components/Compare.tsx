@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { animate, cubicBezier } from "animejs";
+import { animate, cubicBezier, stagger } from "animejs";
 import { ChevronRight, Search } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import {
+  TableSplatField,
+  type TableRippleEvent,
+} from "@/components/TableSplatField";
 
 type AuditStatus = "included" | "planned" | "paywall-gap";
 
@@ -130,6 +134,11 @@ export function Compare() {
     dxf: true,
     pricing: true,
   });
+  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
+  const [rippleEvent, setRippleEvent] = useState<TableRippleEvent>({
+    seq: 0,
+    rowId: "",
+  });
 
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -146,11 +155,44 @@ export function Compare() {
     );
   }, [query]);
 
+  const layoutVersion = useMemo(() => {
+    let openCount = 0;
+    for (const key in expandedIds) {
+      if (expandedIds[key]) openCount += 1;
+    }
+    return filteredRows.length * 100 + openCount;
+  }, [expandedIds, filteredRows.length]);
+
   const toggleRow = (id: string) => {
+    const willOpen = !expandedIds[id];
     setExpandedIds((prev) => ({
       ...prev,
       [id]: !prev[id],
     }));
+    setRippleEvent((prev) => ({ seq: prev.seq + 1, rowId: id }));
+
+    if (
+      willOpen &&
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      requestAnimationFrame(() => {
+        const container = tableCardRef.current;
+        if (!container) return;
+        const chips = container.querySelectorAll(
+          `[data-drawer-row="${id}"] [data-chip="true"]`
+        );
+        if (chips.length > 0) {
+          animate(chips, {
+            translateY: [8, 0],
+            opacity: [0, 1],
+            delay: stagger(36),
+            duration: 360,
+            ease: cubicBezier(0.16, 1, 0.3, 1),
+          });
+        }
+      });
+    }
   };
 
   useEffect(() => {
@@ -173,6 +215,16 @@ export function Compare() {
           duration: 760,
           ease: cubicBezier(0.16, 1, 0.3, 1),
         });
+        const rows = el.querySelectorAll("[data-compare-row='true']");
+        if (rows.length > 0) {
+          animate(rows, {
+            translateY: [14, 0],
+            opacity: [0, 1],
+            delay: stagger(42, { start: 110 }),
+            duration: 540,
+            ease: cubicBezier(0.16, 1, 0.3, 1),
+          });
+        }
       },
       { threshold: 0.1 }
     );
@@ -243,9 +295,18 @@ export function Compare() {
         >
           <div
             ref={tableCardRef}
-            className="overflow-hidden rounded-[20px] border border-black/10 bg-white text-black opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.06)] [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA]"
+            className="relative overflow-hidden rounded-[20px] border border-black/10 bg-white text-black opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.06)] will-change-transform [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA]"
           >
-            {/* Top Toolbar */}
+            {/* Interactive Gaussian-splat & mosaic field + card tilt physics */}
+            <TableSplatField
+              cardRef={tableCardRef}
+              rippleEvent={rippleEvent}
+              hoveredRowId={hoveredRowId}
+              layoutVersion={layoutVersion}
+            />
+
+            <div className="relative z-20">
+              {/* Top Toolbar */}
             <div className="flex flex-col justify-between gap-4 border-b border-black/10 px-6 py-4 [[data-theme=inverted]_&]:border-white/10 sm:flex-row sm:items-center">
               <h3 className="text-[15px] font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
                 Capability checks &amp; competitor comparison
@@ -279,19 +340,25 @@ export function Compare() {
                   return (
                     <div
                       key={row.id}
+                      data-compare-row="true"
+                      data-splat-row={row.id}
+                      onMouseEnter={() => setHoveredRowId(row.id)}
+                      onMouseLeave={() =>
+                        setHoveredRowId((curr) => (curr === row.id ? null : curr))
+                      }
                       className={
                         isHighlight
-                          ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] [[data-theme=inverted]_&]:border-l-[#FF6B63] [[data-theme=inverted]_&]:bg-[#FF4C41]/[0.09]"
-                          : ""
+                          ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] transition-colors duration-200 [[data-theme=inverted]_&]:border-l-[#FF6B63] [[data-theme=inverted]_&]:bg-[#FF4C41]/[0.09]"
+                          : "transition-colors duration-200 hover:bg-[#F0F1FA]/55 [[data-theme=inverted]_&]:hover:bg-white/[0.03]"
                       }
                     >
                       <button
                         type="button"
                         onClick={() => toggleRow(row.id)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-start justify-between gap-3 px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A2FFB]"
+                        className="group flex w-full items-start justify-between gap-3 px-4 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A2FFB]"
                       >
-                        <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="flex min-w-0 items-start gap-2.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1">
                           <ChevronRight
                             className={`mt-0.5 h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 [[data-theme=inverted]_&]:text-white/45 ${
                               isOpen
@@ -319,41 +386,52 @@ export function Compare() {
                         </div>
                       </button>
 
-                      {isOpen && (
-                        <div className="border-t border-black/[0.06] bg-[#F7F8FC] px-4 py-3.5 pl-10 [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
-                          <p className="text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
-                            {row.detail}
-                          </p>
-                          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-black/[0.06] pt-2.5 text-[11px] [[data-theme=inverted]_&]:border-white/[0.06]">
-                            <div>
-                              <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
-                                Polycam / CubiCasa
-                              </span>
-                              <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
-                                {row.peersScan}
-                              </span>
+                      <div
+                        data-drawer-row={row.id}
+                        aria-hidden={!isOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          isOpen
+                            ? "grid-rows-[1fr] opacity-100"
+                            : "grid-rows-[0fr] opacity-0"
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="border-t border-black/[0.06] bg-[#F7F8FC]/80 px-4 py-3.5 pl-10 [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
+                            <p className="text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
+                              {row.detail}
+                            </p>
+                            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-black/[0.06] pt-2.5 text-[11px] [[data-theme=inverted]_&]:border-white/[0.06]">
+                              <div>
+                                <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
+                                  Polycam / CubiCasa
+                                </span>
+                                <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
+                                  {row.peersScan}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
+                                  Others
+                                </span>
+                                <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
+                                  {row.peersCad}
+                                </span>
+                              </div>
                             </div>
-                            <div>
-                              <span className="block text-black/45 [[data-theme=inverted]_&]:text-white/45">
-                                Others
-                              </span>
-                              <span className="font-medium text-black/80 [[data-theme=inverted]_&]:text-white/80">
-                                {row.peersCad}
-                              </span>
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                              {row.artifacts.map((artifact) => (
+                                <span
+                                  key={artifact}
+                                  data-chip="true"
+                                  className="rounded-[6px] border border-black/10 bg-white px-2 py-0.5 text-[11px] tabular-nums text-black/75 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
+                                >
+                                  {artifact}
+                                </span>
+                              ))}
                             </div>
-                          </div>
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {row.artifacts.map((artifact) => (
-                              <span
-                                key={artifact}
-                                className="rounded-[6px] border border-black/10 bg-white px-2 py-0.5 text-[11px] tabular-nums text-black/75 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
-                              >
-                                {artifact}
-                              </span>
-                            ))}
                           </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })
@@ -382,22 +460,35 @@ export function Compare() {
                     filteredRows.map((row) => {
                       const isOpen = Boolean(expandedIds[row.id]);
                       const isHighlight = row.status === "paywall-gap";
+                      const isHovered = hoveredRowId === row.id;
                       return (
                         <div
                           key={row.id}
+                          data-compare-row="true"
+                          data-splat-row={row.id}
+                          onMouseEnter={() => setHoveredRowId(row.id)}
+                          onMouseLeave={() =>
+                            setHoveredRowId((curr) =>
+                              curr === row.id ? null : curr
+                            )
+                          }
                           className={
                             isHighlight
                               ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] transition-colors duration-200 [[data-theme=inverted]_&]:border-l-[#FF6B63] [[data-theme=inverted]_&]:bg-[#FF4C41]/[0.09]"
-                              : "transition-colors duration-200 hover:bg-[#F0F1FA]/50 [[data-theme=inverted]_&]:hover:bg-white/[0.025]"
+                              : `transition-colors duration-200 ${
+                                  isHovered
+                                    ? "bg-[#F0F1FA]/80 [[data-theme=inverted]_&]:bg-white/[0.04]"
+                                    : "hover:bg-[#F0F1FA]/50 [[data-theme=inverted]_&]:hover:bg-white/[0.025]"
+                                }`
                           }
                         >
                           <button
                             type="button"
                             onClick={() => toggleRow(row.id)}
                             aria-expanded={isOpen}
-                            className="grid w-full grid-cols-12 items-center px-6 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A2FFB]"
+                            className="group grid w-full grid-cols-12 items-center px-6 py-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1A2FFB]"
                           >
-                            <div className="col-span-5 flex items-start gap-3 pr-3">
+                            <div className="col-span-5 flex items-start gap-3 pr-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1">
                               <ChevronRight
                                 className={`mt-0.5 h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 [[data-theme=inverted]_&]:text-white/45 ${
                                   isOpen
@@ -436,23 +527,34 @@ export function Compare() {
                             </div>
                           </button>
 
-                          {isOpen && (
-                            <div className="border-t border-black/[0.06] bg-[#F7F8FC] px-6 py-4 pl-[52px] [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
-                              <p className="max-w-3xl text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
-                                {row.detail}
-                              </p>
-                              <div className="mt-3 flex flex-wrap gap-2">
-                                {row.artifacts.map((artifact) => (
-                                  <span
-                                    key={artifact}
-                                    className="rounded-[6px] border border-black/10 bg-white px-2.5 py-1 text-xs tabular-nums text-black/75 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
-                                  >
-                                    {artifact}
-                                  </span>
-                                ))}
+                          <div
+                            data-drawer-row={row.id}
+                            aria-hidden={!isOpen}
+                            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                              isOpen
+                                ? "grid-rows-[1fr] opacity-100"
+                                : "grid-rows-[0fr] opacity-0"
+                            }`}
+                          >
+                            <div className="overflow-hidden">
+                              <div className="border-t border-black/[0.06] bg-[#F7F8FC]/80 px-6 py-4 pl-[52px] [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
+                                <p className="max-w-3xl text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
+                                  {row.detail}
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  {row.artifacts.map((artifact) => (
+                                    <span
+                                      key={artifact}
+                                      data-chip="true"
+                                      className="rounded-[6px] border border-black/10 bg-white px-2.5 py-1 text-xs tabular-nums text-black/75 transition-colors hover:border-[#1A2FFB]/35 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
+                                    >
+                                      {artifact}
+                                    </span>
+                                  ))}
+                                </div>
                               </div>
                             </div>
-                          )}
+                          </div>
                         </div>
                       );
                     })
@@ -467,6 +569,7 @@ export function Compare() {
                 Showing {filteredRows.length} of {AUDIT_ROWS.length} workflow checks
               </span>
               <span>Click any row to inspect technical scope</span>
+            </div>
             </div>
           </div>
         </div>

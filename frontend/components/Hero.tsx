@@ -80,9 +80,11 @@ export function Hero() {
   const [webglFailed, setWebglFailed] = useState(false);
   const [stationId, setStationId] = useState<StationId>("overview");
   const [splatOnly, setSplatOnly] = useState(false);
+  const [introInCloud, setIntroInCloud] = useState(true);
 
   const stationRef = useRef<StationId>("overview");
   const splatOnlyRef = useRef(false);
+  const introInCloudRef = useRef(true);
 
   const simRef = useRef({
     build: 0,
@@ -135,6 +137,10 @@ export function Hero() {
     s.warpPhase = "out";
     s.warpStartMs = performance.now();
     s.targetBuild = 0;
+    if (introInCloudRef.current) {
+      introInCloudRef.current = false;
+      setIntroInCloud(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -247,9 +253,10 @@ export function Hero() {
         const neededZForW = (pW * 0.36) / Math.max(0.18, hFovHalfTan);
         s.baseCamZ = Math.max(2.35, Math.min(3.55, Math.min(neededZForH, neededZForW)));
       } else {
-        const neededZForH = (pH * 0.58) / Math.tan(vFovRad * 0.5);
-        const neededZForW = (pW * 0.55) / Math.max(0.18, hFovHalfTan);
-        s.baseCamZ = Math.max(3.65, neededZForH, neededZForW);
+        // Make aerial house prominently larger (~50% more area) while keeping full slab inside margins
+        const neededZForH = (pH * 0.46) / Math.tan(vFovRad * 0.5);
+        const neededZForW = (pW * 0.46) / Math.max(0.18, hFovHalfTan);
+        s.baseCamZ = Math.max(3.1, neededZForH, neededZForW);
       }
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
@@ -382,15 +389,18 @@ export function Hero() {
     s.introStartMs = performance.now();
     s.introActive = true;
     s.build = 0;
-    s.targetBuild = 1;
+    s.targetBuild = 0;
+    introInCloudRef.current = true;
 
     const onPreloaderExit = () => {
       s.introStartMs = performance.now();
       s.introActive = true;
       s.build = 0;
-      s.targetBuild = 1;
+      s.targetBuild = 0;
       splatOnlyRef.current = false;
       setSplatOnly(false);
+      introInCloudRef.current = true;
+      setIntroInCloud(true);
     };
     window.addEventListener("aeria-preloader-exit", onPreloaderExit, { once: true });
 
@@ -401,6 +411,9 @@ export function Hero() {
       const w = s.stageW;
       const h = s.stageH;
       const zPlane = station.isInterior ? -0.08 : 0.14;
+      const pinOp = splatOnlyRef.current
+        ? 0
+        : Math.max(0, Math.min(1, (s.build - 0.78) / 0.2));
 
       for (let i = 0; i < hotspotRefs.current.length; i++) {
         const el = hotspotRefs.current[i];
@@ -417,6 +430,8 @@ export function Hero() {
         el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(
           1
         )}px, 0) translate(-50%, -50%)`;
+        el.style.opacity = pinOp.toFixed(3);
+        el.style.pointerEvents = pinOp > 0.6 ? "auto" : "none";
       }
     };
 
@@ -483,16 +498,32 @@ export function Hero() {
 
         if (s.introActive) {
           const elapsedSec = (now - s.introStartMs) / 1000;
-          s.targetBuild = elapsedSec < 0.75 ? 0 : splatOnlyRef.current ? 0 : 1;
-          if (elapsedSec > 3.6 && Math.abs(s.build - s.targetBuild) < 0.005) {
+          // 0.0s -> 2.3s live Gaussian splat cloud, then 2.3s -> 4.5s smooth reconstruction into the solid house
+          if (elapsedSec < 2.3) {
+            s.targetBuild = 0;
+          } else {
+            const tNorm = Math.max(0, Math.min(1, (elapsedSec - 2.3) / 2.2));
+            s.targetBuild = tNorm * tNorm * (3 - 2 * tNorm);
+          }
+          const stillCloud = elapsedSec < 3.4;
+          if (stillCloud !== introInCloudRef.current) {
+            introInCloudRef.current = stillCloud;
+            setIntroInCloud(stillCloud);
+          }
+          if (elapsedSec >= 4.65 && s.build > 0.995) {
             s.introActive = false;
+            s.targetBuild = splatOnlyRef.current ? 0 : 1;
+            if (introInCloudRef.current) {
+              introInCloudRef.current = false;
+              setIntroInCloud(false);
+            }
           }
         } else {
           s.targetBuild = splatOnlyRef.current ? 0 : 1;
         }
       }
 
-      const buildRate = s.warpPhase === "out" ? 6.5 : 3.2;
+      const buildRate = s.warpPhase === "out" ? 6.5 : s.introActive ? 6.2 : 3.2;
       s.build += (s.targetBuild - s.build) * (1 - Math.exp(-buildRate * dt));
       if (Math.abs(s.targetBuild - s.build) < 0.001) {
         s.build = s.targetBuild;
@@ -524,11 +555,11 @@ export function Hero() {
       s.camZ += (targetCamZ - s.camZ) * camLerp;
 
       camera.position.set(s.camX, s.camY, s.camZ);
-      // Interior Street View tilts gaze along pan like rotating head inside a room; aerial pivots gently around center
+      // Interior Street View tilts gaze along pan; overview looks slightly down to lift bottom balcony above bottom dock
       if (curStation.isInterior) {
         camera.lookAt(s.camX * 0.35, s.camY * 0.35, -0.4);
       } else {
-        camera.lookAt(0, 0, 0);
+        camera.lookAt(0, -0.07, 0);
       }
 
       renderNow(now / 1000);
@@ -646,6 +677,10 @@ export function Hero() {
   };
 
   const handleSelectMode = (mode: "overview" | "walk" | "splats") => {
+    if (introInCloudRef.current) {
+      introInCloudRef.current = false;
+      setIntroInCloud(false);
+    }
     if (mode === "splats") {
       const next = !splatOnlyRef.current;
       splatOnlyRef.current = next;
@@ -672,6 +707,8 @@ export function Hero() {
     const s = simRef.current;
     splatOnlyRef.current = false;
     setSplatOnly(false);
+    introInCloudRef.current = true;
+    setIntroInCloud(true);
     s.introStartMs = performance.now();
     s.introActive = true;
     s.build = 0;
@@ -700,7 +737,7 @@ export function Hero() {
         onPointerUp={handleStageUp}
         onPointerLeave={handleStageLeave}
         onClick={handleStageClick}
-        className="relative h-[50vh] min-h-[300px] max-h-[580px] w-full cursor-grab touch-pan-y select-none overflow-hidden bg-transparent active:cursor-grabbing sm:h-[64vh] sm:min-h-[420px] sm:max-h-[650px]"
+        className="relative h-[50vh] min-h-[300px] max-h-[580px] w-full cursor-grab touch-pan-y select-none overflow-hidden bg-transparent active:cursor-grabbing sm:h-[67vh] sm:min-h-[440px] sm:max-h-[670px]"
       >
         {reducedMotion || webglFailed ? (
           <div className="relative flex h-full w-full items-center justify-center px-6">
@@ -741,10 +778,18 @@ export function Hero() {
           <div className="inline-flex items-center gap-2 rounded-[100px] border border-white/15 bg-[#0B0D14]/80 px-3.5 py-1.5 text-xs font-medium text-[#F0F1FA] shadow-[0_8px_24px_rgba(0,0,0,0.28)] [[data-theme=inverted]_&]:border-black/12 [[data-theme=inverted]_&]:bg-white/88 [[data-theme=inverted]_&]:text-black [[data-theme=inverted]_&]:shadow-[0_8px_24px_rgba(7,8,12,0.1)]">
             <span
               className={`h-2 w-2 rounded-full ${
-                activeStation.isInterior ? "bg-[#3DDC97]" : "bg-[#1A2FFB]"
+                introInCloud || splatOnly
+                  ? "bg-[#F5A623]"
+                  : activeStation.isInterior
+                  ? "bg-[#3DDC97]"
+                  : "bg-[#1A2FFB]"
               }`}
             />
-            <span>{activeStation.title}</span>
+            <span>
+              {introInCloud || splatOnly
+                ? `${activeStation.shortLabel} · Gaussian Splat Cloud`
+                : activeStation.title}
+            </span>
           </div>
 
           {activeStation.isInterior && (
@@ -885,9 +930,9 @@ export function Hero() {
             <button
               type="button"
               onClick={() => handleSelectMode("overview")}
-              aria-pressed={!activeStation.isInterior && !splatOnly}
+              aria-pressed={!activeStation.isInterior && !splatOnly && !introInCloud}
               className={`rounded-[100px] px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
-                !activeStation.isInterior && !splatOnly
+                !activeStation.isInterior && !splatOnly && !introInCloud
                   ? "bg-[#1A2FFB] text-white"
                   : "text-white/75 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:text-black"
               }`}
@@ -897,9 +942,9 @@ export function Hero() {
             <button
               type="button"
               onClick={() => handleSelectMode("walk")}
-              aria-pressed={activeStation.isInterior && !splatOnly}
+              aria-pressed={activeStation.isInterior && !splatOnly && !introInCloud}
               className={`rounded-[100px] px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
-                activeStation.isInterior && !splatOnly
+                activeStation.isInterior && !splatOnly && !introInCloud
                   ? "bg-[#1A2FFB] text-white"
                   : "text-white/75 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:text-black"
               }`}
@@ -909,9 +954,9 @@ export function Hero() {
             <button
               type="button"
               onClick={() => handleSelectMode("splats")}
-              aria-pressed={splatOnly}
+              aria-pressed={splatOnly || introInCloud}
               className={`rounded-[100px] px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 ${
-                splatOnly
+                splatOnly || introInCloud
                   ? "bg-[#1A2FFB] text-white"
                   : "text-white/75 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:text-black"
               }`}
