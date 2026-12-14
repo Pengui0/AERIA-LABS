@@ -136,7 +136,7 @@ export function Compare() {
   return (
     <section
       id="pricing"
-      className="below-fold-section bg-[#F0F1FA] px-[25px] pt-24 pb-20 text-black min-[812px]:px-[max(5vw,40px)]"
+      className="below-fold-section bg-transparent px-[25px] pt-24 pb-20 text-black min-[812px]:px-[max(5vw,40px)]"
     >
       <div className="mx-auto max-w-[1440px]">
         <div
@@ -170,7 +170,10 @@ export function Compare() {
           </div>
 
           <div className="col-span-12 min-[812px]:col-span-4 min-[812px]:flex min-[812px]:justify-end">
-            <div className="grain-surface rounded-[20px] bg-[#07080C] px-7 py-5 text-[#F0F1FA] shadow-[0_12px_32px_rgba(7,8,12,0.06)]">
+            <div
+              data-magnetic-tilt="true"
+              className="grain-surface rounded-[20px] bg-[#07080C] px-7 py-5 text-[#F0F1FA] shadow-[0_12px_32px_rgba(7,8,12,0.06)] will-change-transform"
+            >
               <p className="text-xs font-medium text-white/60">
                 Free open plan
               </p>
@@ -184,6 +187,7 @@ export function Compare() {
           </div>
         </div>
 
+        <div data-scroll-inertia="true" data-inertia-scale="0.65" className="will-change-transform">
         <div
           ref={tableCardRef}
           className="mt-12 overflow-x-auto rounded-[20px] border border-black/10 bg-white opacity-0 shadow-[0_12px_32px_rgba(7,8,12,0.06)]"
@@ -260,6 +264,7 @@ export function Compare() {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
 
         <p className="mt-4 text-xs text-black/50">

@@ -238,7 +238,7 @@ export function Footer() {
   return (
     <footer
       id="faq"
-      className="below-fold-section bg-[#F0F1FA] px-[max(5vw,40px)] pt-24 pb-16 text-black max-[811px]:px-[25px]"
+      className="below-fold-section bg-transparent px-[max(5vw,40px)] pt-24 pb-16 text-black max-[811px]:px-[25px]"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* "+" divider row */}

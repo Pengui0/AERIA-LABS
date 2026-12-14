@@ -6,6 +6,7 @@ import { FeatureTheater } from "@/components/FeatureTheater";
 import { Footer } from "@/components/Footer";
 import { HangingTag } from "@/components/HangingTag";
 import { Hero } from "@/components/Hero";
+import { LightAsciiEnvironment } from "@/components/LightAsciiEnvironment";
 import { Navbar } from "@/components/Navbar";
 import { Preloader } from "@/components/Preloader";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -18,17 +19,20 @@ export default function HomePage() {
       <SmoothScroll />
       <Preloader />
       <Cursor />
+      <LightAsciiEnvironment />
       <SurveyMarksCanvas />
       <Navbar />
       <HangingTag />
       <ChapterRail />
 
       <main className="relative">
-        <div id="overview">
+        <div id="overview" className="relative z-[2]">
           <Hero />
         </div>
-        <TextCylinder />
-        <FeatureTheater />
+        <div className="relative z-[2]">
+          <TextCylinder />
+          <FeatureTheater />
+        </div>
         <Chapters />
         <div className="relative z-[3]">
           <Compare />

@@ -7,7 +7,6 @@ import { ArrowUpRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 import { adaptiveQuality } from "@/lib/adaptiveQuality";
-import { AsciiBlueprintLayers } from "@/components/AsciiBlueprintLayers";
 import { RoomProgression } from "@/components/RoomProgression";
 import { clamp01 } from "@/lib/sequence";
 
@@ -202,10 +201,12 @@ function LayerExplosionBand() {
         </div>
         <div className="col-span-12 lg:col-span-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {EXPORT_CALLOUTS.map((note) => (
+            {EXPORT_CALLOUTS.map((note, idx) => (
               <p
                 key={note}
-                className="border-t border-black/10 pt-3 text-sm leading-[1.5] text-black/75"
+                data-scroll-inertia="true"
+                data-inertia-scale={(0.55 + idx * 0.32).toFixed(2)}
+                className="border-t border-black/10 pt-3 text-sm leading-[1.5] text-black/75 will-change-transform"
               >
                 {note}
               </p>
@@ -216,29 +217,34 @@ function LayerExplosionBand() {
 
       <div ref={runwayRef} className="lg:h-[185vh]">
         <div className="lg:sticky lg:top-[84px]">
-          {/* Open-paper black-ink WebGL ASCII blueprint floating directly on #F0F1FA */}
+          {/* Clean obsidian stage strictly for the building layer split — zero cutouts or overlay noise */}
           <div
             ref={tiltRef}
-            className="relative mx-auto h-[420px] w-full overflow-hidden sm:h-[520px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
+            className="relative mx-auto h-[420px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] sm:h-[520px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-2 z-[2] flex justify-between text-xs text-black/30"
+              className="pointer-events-none absolute inset-x-5 top-4 z-[2] flex justify-between text-xs text-white/30"
             >
               <span>+</span>
               <span>+</span>
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 bottom-2 z-[2] flex justify-between text-xs text-black/30"
+              className="pointer-events-none absolute inset-x-5 bottom-4 z-[2] flex justify-between text-xs text-white/30"
             >
               <span>+</span>
               <span>+</span>
             </div>
 
-            <AsciiBlueprintLayers
+            <RoomProgression
               targetProgressRef={explosionProgressRef}
-              className="h-full w-full"
+              basePath="/frames"
+              frameCount={30}
+              fit="contain"
+              transparent={false}
+              ariaLabel="Scroll-scrubbed isometric flat separating vertically into furniture, walls, plumbing, and slab layers"
+              className="h-full w-full bg-[#010102]"
             />
           </div>
 
@@ -434,7 +440,7 @@ export function Chapters() {
   return (
     <section
       id="workflow"
-      className="relative overflow-x-clip bg-[#F0F1FA] pt-24 pb-6 text-black"
+      className="relative z-[2] overflow-x-clip bg-transparent pt-24 pb-6 text-black"
     >
       {/* Lusion editorial manifest with sweeping electric-blue curve */}
       <div
@@ -509,9 +515,10 @@ export function Chapters() {
                       }}
                       type="button"
                       data-active={initialActive ? "true" : "false"}
+                      data-magnetic-tilt="true"
                       onClick={() => handleSelectChapter(idx)}
                       aria-pressed={initialActive}
-                      className="group flex flex-col gap-1 px-4 py-3.5 text-left transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
+                      className="group flex flex-col gap-1 px-4 py-3.5 text-left transition-opacity duration-200 will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
                     >
                       <span className="text-xs font-medium text-black/40 transition-colors duration-200 group-data-[active=true]:text-[#1A2FFB]">
                         {chapter.stepNum} · {chapter.label}
@@ -546,7 +553,11 @@ export function Chapters() {
             </div>
 
             {/* Bottom: Synchronized architectural HUD caption bar */}
-            <div className="grid grid-cols-12 items-baseline gap-4 border-t border-black/10 pt-4">
+            <div
+              data-scroll-inertia="true"
+              data-inertia-scale="0.7"
+              className="grid grid-cols-12 items-baseline gap-4 border-t border-black/10 pt-4 will-change-transform"
+            >
               <div className="col-span-12 flex flex-wrap items-baseline gap-3 lg:col-span-6">
                 <span
                   ref={hudStepRef}

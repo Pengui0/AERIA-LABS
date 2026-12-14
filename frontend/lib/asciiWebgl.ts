@@ -174,6 +174,33 @@ export function createPhysicsGridBuffers(): PhysicsGridBuffers {
   };
 }
 
+/** Stamps a radial spring velocity pulse into the 64x36 physics grid. */
+export function injectPhysicsImpulse(
+  buf: PhysicsGridBuffers,
+  normU: number,
+  normV: number,
+  strength = 1.25
+): void {
+  const pxGrid = normU * PHYS_W;
+  const pyGrid = normV * PHYS_H;
+  const radius = 12;
+  const r2Max = radius * radius;
+  for (let y = 0; y < PHYS_H; y++) {
+    const dy = y - pyGrid;
+    const rowBase = y * PHYS_W;
+    for (let x = 0; x < PHYS_W; x++) {
+      const dx = x - pxGrid;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= r2Max) continue;
+      const falloff = Math.exp(-d2 / (r2Max * 0.28));
+      const len = Math.sqrt(d2) || 1;
+      const idx = rowBase + x;
+      buf.velX[idx] += (dx / len) * 6.5 * strength * falloff;
+      buf.velY[idx] += (dy / len) * 6.5 * strength * falloff;
+    }
+  }
+}
+
 export function updatePhysicsTexture(
   gl: WebGLRenderingContext,
   tex: WebGLTexture | null,
