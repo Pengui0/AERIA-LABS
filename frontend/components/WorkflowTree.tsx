@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Camera,
   Box,
@@ -10,6 +10,7 @@ import {
   FileCode2,
   IndianRupee,
 } from "lucide-react";
+import { themeStore } from "@/lib/themeStore";
 
 type NodeTone = "working" | "planned";
 
@@ -144,6 +145,12 @@ export function WorkflowTree() {
   const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [selectedId, setSelectedId] = useState<string>("layout");
   const [edges, setEdges] = useState<readonly EdgePath[]>([]);
+  const themeMode = useSyncExternalStore(
+    themeStore.subscribe,
+    themeStore.get,
+    () => "light" as const
+  );
+  const isInverted = themeMode === "inverted";
 
   const computeEdges = useCallback(() => {
     const wrap = containerRef.current;
@@ -215,7 +222,7 @@ export function WorkflowTree() {
       {/* Tree canvas */}
       <div
         ref={containerRef}
-        className="relative rounded-[20px] border border-black/10 bg-white/85 p-6 shadow-[0_18px_48px_rgba(7,8,12,0.05)] sm:p-8 lg:p-10"
+        className="relative rounded-[20px] border border-black/10 bg-white/85 p-6 shadow-[0_18px_48px_rgba(7,8,12,0.05)] [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-[#0B0C11]/95 sm:p-8 lg:p-10"
       >
         <style>{`
           @keyframes treePulseFlow {
@@ -243,7 +250,15 @@ export function WorkflowTree() {
                 key={edge.key}
                 d={edge.d}
                 fill="none"
-                stroke={isActive ? "#1A2FFB" : "rgba(0,0,0,0.12)"}
+                stroke={
+                  isActive
+                    ? isInverted
+                      ? "#4DA3FF"
+                      : "#1A2FFB"
+                    : isInverted
+                    ? "rgba(255,255,255,0.16)"
+                    : "rgba(0,0,0,0.12)"
+                }
                 strokeWidth={isActive ? 2 : 1.35}
                 className={isActive ? "tree-edge-active" : ""}
               />
@@ -271,16 +286,18 @@ export function WorkflowTree() {
                     aria-pressed={isSelected}
                     className={`group flex flex-col gap-2 rounded-[16px] border p-4 text-left transition-colors duration-200 will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB] ${
                       isSelected
-                        ? "border-[#1A2FFB] bg-[#1A2FFB]/[0.05]"
+                        ? "border-[#1A2FFB] bg-[#1A2FFB]/[0.05] [[data-theme=inverted]_&]:border-[#4DA3FF] [[data-theme=inverted]_&]:bg-[#4DA3FF]/10"
                         : isConnected
-                        ? "border-black/25 bg-white"
-                        : "border-black/10 bg-white/80 hover:border-black/25"
+                        ? "border-black/25 bg-white [[data-theme=inverted]_&]:border-white/25 [[data-theme=inverted]_&]:bg-[#141724]"
+                        : "border-black/10 bg-white/80 hover:border-black/25 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-[#10121B]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-xs font-medium ${
-                          isSelected ? "text-[#1A2FFB]" : "text-black/45"
+                          isSelected
+                            ? "text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#4DA3FF]"
+                            : "text-black/45 [[data-theme=inverted]_&]:text-white/50"
                         }`}
                       >
                         {node.step}
@@ -288,8 +305,8 @@ export function WorkflowTree() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
                           node.tone === "planned"
-                            ? "border border-black/10 bg-black/[0.04] text-black/65"
-                            : "border border-[#1A2FFB]/25 bg-[#1A2FFB]/[0.08] text-[#1A2FFB]"
+                            ? "border border-black/10 bg-black/[0.04] text-black/65 [[data-theme=inverted]_&]:border-white/15 [[data-theme=inverted]_&]:bg-white/[0.06] [[data-theme=inverted]_&]:text-white/70"
+                            : "border border-[#1A2FFB]/25 bg-[#1A2FFB]/[0.08] text-[#1A2FFB] [[data-theme=inverted]_&]:border-[#4DA3FF]/35 [[data-theme=inverted]_&]:bg-[#4DA3FF]/15 [[data-theme=inverted]_&]:text-[#4DA3FF]"
                         }`}
                       >
                         {node.tone === "planned" ? "Planned" : "Working"}
@@ -299,17 +316,21 @@ export function WorkflowTree() {
                     <div className="flex items-center gap-2.5">
                       <span
                         className={
-                          isSelected ? "text-[#1A2FFB]" : "text-black/75"
+                          isSelected
+                            ? "text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#4DA3FF]"
+                            : "text-black/75 [[data-theme=inverted]_&]:text-white/80"
                         }
                       >
                         <NodeGlyph icon={node.icon} />
                       </span>
-                      <span className="text-[15px] font-medium text-black">
+                      <span className="text-[15px] font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
                         {node.title}
                       </span>
                     </div>
 
-                    <p className="text-xs text-black/55">{node.summary}</p>
+                    <p className="text-xs text-black/55 [[data-theme=inverted]_&]:text-white/55">
+                      {node.summary}
+                    </p>
                   </button>
                 );
               })}
@@ -321,17 +342,17 @@ export function WorkflowTree() {
         <div
           data-scroll-inertia="true"
           data-inertia-scale="0.55"
-          className="relative z-10 mt-8 flex flex-col justify-between gap-3 border-t border-black/10 pt-5 will-change-transform sm:flex-row sm:items-center"
+          className="relative z-10 mt-8 flex flex-col justify-between gap-3 border-t border-black/10 pt-5 will-change-transform [[data-theme=inverted]_&]:border-white/10 sm:flex-row sm:items-center"
         >
           <div className="flex items-center gap-3">
             <span className="rounded-full bg-[#1A2FFB] px-2.5 py-0.5 text-xs font-medium text-white">
               {selectedSpec.step}
             </span>
-            <h3 className="text-base font-medium text-black">
+            <h3 className="text-base font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
               {selectedSpec.title}
             </h3>
           </div>
-          <p className="max-w-2xl text-sm leading-[1.55] text-black/70">
+          <p className="max-w-2xl text-sm leading-[1.55] text-black/70 [[data-theme=inverted]_&]:text-white/70">
             {selectedSpec.detail}
           </p>
         </div>

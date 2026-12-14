@@ -142,13 +142,13 @@ export function TextCylinder() {
     return (
       <section
         id="capabilities-transition"
-        className="border-y border-white/10 bg-[#07080C] px-[25px] py-20 text-[#F0F1FA] min-[812px]:px-[max(5vw,40px)]"
+        className="border-y border-white/10 bg-[#07080C] px-[25px] py-20 text-[#F0F1FA] [[data-theme=inverted]_&]:border-black/10 [[data-theme=inverted]_&]:bg-[#F0F1FA] [[data-theme=inverted]_&]:text-black min-[812px]:px-[max(5vw,40px)]"
       >
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-8 gap-y-4">
           {CYLINDER_ITEMS.map((item) => (
             <span
               key={item}
-              className="text-3xl font-medium tracking-[-0.02em] text-[#F0F1FA] sm:text-5xl"
+              className="text-3xl font-medium tracking-[-0.02em] text-[#F0F1FA] [[data-theme=inverted]_&]:text-black sm:text-5xl"
             >
               {item}
             </span>
@@ -163,10 +163,13 @@ export function TextCylinder() {
       id="capabilities-transition"
       ref={runwayRef}
       aria-label="Core checks and exports"
-      className="relative h-[165vh] border-t border-white/10 bg-[#07080C] text-[#F0F1FA]"
+      className="relative h-[165vh] border-t border-white/10 bg-[#07080C] text-[#F0F1FA] [[data-theme=inverted]_&]:border-black/10 [[data-theme=inverted]_&]:bg-[#F0F1FA] [[data-theme=inverted]_&]:text-black"
     >
-      <div className="sticky top-0 flex h-screen w-full flex-col items-center justify-center overflow-hidden px-[25px] min-[812px]:px-[max(5vw,40px)]">
-        <p className="mb-8 text-xs font-medium text-white/45">
+      <div
+        data-sticky-id="cylinder"
+        className="sticky top-0 flex h-screen w-full flex-col items-center justify-center overflow-hidden px-[25px] min-[812px]:px-[max(5vw,40px)]"
+      >
+        <p className="mb-8 text-xs font-medium text-white/45 [[data-theme=inverted]_&]:text-black/50">
           Fit checks · Door swing · Walkways · Vastu · DXF · BOQ
         </p>
 
@@ -196,7 +199,7 @@ export function TextCylinder() {
               >
                 <span
                   data-scroll-skew="true"
-                  className="inline-block font-medium text-[#F0F1FA]"
+                  className="inline-block font-medium text-[#F0F1FA] [[data-theme=inverted]_&]:text-black"
                   style={{
                     fontSize: "clamp(46px, 7.2vw, 108px)",
                     lineHeight: 1.05,

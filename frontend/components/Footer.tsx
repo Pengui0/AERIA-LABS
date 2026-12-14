@@ -238,13 +238,13 @@ export function Footer() {
   return (
     <footer
       id="faq"
-      className="below-fold-section bg-transparent px-[max(5vw,40px)] pt-24 pb-16 text-black max-[811px]:px-[25px]"
+      className="below-fold-section bg-transparent px-[max(5vw,40px)] pt-24 pb-16 text-black [[data-theme=inverted]_&]:text-[#F0F1FA] max-[811px]:px-[25px]"
     >
       <div className="mx-auto max-w-[1440px]">
         {/* "+" divider row */}
         <div
           aria-hidden="true"
-          className="flex items-center justify-between border-t border-black/10 pt-6 text-xs text-black/45"
+          className="flex items-center justify-between border-t border-black/10 pt-6 text-xs text-black/45 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/45"
         >
           <span>+</span>
           <span>+</span>
@@ -261,7 +261,7 @@ export function Footer() {
             onMouseEnter={handleLinkEnter}
             onMouseMove={handleLinkMove}
             onMouseLeave={handleLinkLeave}
-            className="group inline-flex items-center gap-4 font-medium text-black transition-colors duration-300 hover:text-[#1A2FFB] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A2FFB]"
+            className="group inline-flex items-center gap-4 font-medium text-black transition-colors duration-300 hover:text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:hover:text-[#4DA3FF] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1A2FFB]"
             style={{
               fontSize: "clamp(48px, 9vw, 132px)",
               lineHeight: 1.05,
@@ -280,7 +280,7 @@ export function Footer() {
         {/* "+" divider row */}
         <div
           aria-hidden="true"
-          className="mt-16 flex items-center justify-between text-xs text-black/45"
+          className="mt-16 flex items-center justify-between text-xs text-black/45 [[data-theme=inverted]_&]:text-white/45"
         >
           <span>+</span>
           <span>+</span>
@@ -293,18 +293,18 @@ export function Footer() {
           {/* Left: short pill email input + brand meta */}
           <div className="space-y-6 min-[812px]:col-span-5">
             <h2
-              className="text-xl font-medium text-black"
+              className="text-xl font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]"
               style={{ lineHeight: 1.05, letterSpacing: "-0.02em" }}
             >
               Release notes &amp; DXF updates
             </h2>
-            <p className="max-w-sm text-[15px] leading-[1.5] text-black/65">
+            <p className="max-w-sm text-[15px] leading-[1.5] text-black/65 [[data-theme=inverted]_&]:text-white/65">
               {BRAND.tagline}
             </p>
 
             <form
               onSubmit={handleEmailSubmit}
-              className="flex max-w-md items-center rounded-[100px] border border-black/15 bg-white p-1.5"
+              className="flex max-w-md items-center rounded-[100px] border border-black/15 bg-white p-1.5 [[data-theme=inverted]_&]:border-white/15 [[data-theme=inverted]_&]:bg-[#0B0C11]"
             >
               <label htmlFor="footer-email" className="sr-only">
                 Email address
@@ -336,13 +336,13 @@ export function Footer() {
           {/* Right: FAQ accordion */}
           <div className="min-[812px]:col-span-7">
             <h2
-              className="text-sm font-medium text-black/60"
+              className="text-sm font-medium text-black/60 [[data-theme=inverted]_&]:text-white/60"
               style={{ lineHeight: 1.05, letterSpacing: "-0.02em" }}
             >
               Frequently asked questions
             </h2>
 
-            <dl className="mt-4 divide-y divide-black/10 border-y border-black/10">
+            <dl className="mt-4 divide-y divide-black/10 border-y border-black/10 [[data-theme=inverted]_&]:divide-white/10 [[data-theme=inverted]_&]:border-white/10">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -352,11 +352,11 @@ export function Footer() {
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => setOpenFaq(isOpen ? null : idx)}
-                        className="flex w-full items-center justify-between gap-4 py-1 text-left text-base font-medium text-black transition-colors hover:text-[#1A2FFB]"
+                        className="flex w-full items-center justify-between gap-4 py-1 text-left text-base font-medium text-black transition-colors hover:text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:hover:text-[#4DA3FF]"
                       >
                         <span>{item.q}</span>
                         <Plus
-                          className={`h-4 w-4 shrink-0 text-black/60 transition-transform duration-300 ease-[cubic-bezier(.35,0,0,1)] ${
+                          className={`h-4 w-4 shrink-0 text-black/60 transition-transform duration-300 ease-[cubic-bezier(.35,0,0,1)] [[data-theme=inverted]_&]:text-white/60 ${
                             isOpen ? "rotate-45 text-[#1A2FFB]" : ""
                           }`}
                           strokeWidth={1.5}
@@ -365,7 +365,7 @@ export function Footer() {
                       </button>
                     </dt>
                     {isOpen && (
-                      <dd className="mt-2.5 pr-8 text-[15px] leading-[1.6] text-black/65">
+                      <dd className="mt-2.5 pr-8 text-[15px] leading-[1.6] text-black/65 [[data-theme=inverted]_&]:text-white/65">
                         {item.a}
                       </dd>
                     )}
@@ -380,9 +380,9 @@ export function Footer() {
         <div
           ref={wordmarkWrapRef}
           aria-label={BRAND.name}
-          className="mt-16 select-none overflow-hidden border-t border-black/10 pt-10 pb-6"
+          className="mt-16 select-none overflow-hidden border-t border-black/10 pt-10 pb-6 [[data-theme=inverted]_&]:border-white/10"
         >
-          <div className="flex w-full items-baseline justify-between font-medium text-black">
+          <div className="flex w-full items-baseline justify-between font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
             {FOOTER_WORDMARK_CHARS.map((ch, idx) => (
               <span
                 key={`${ch}-${idx}`}
@@ -402,14 +402,14 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-6 text-xs text-black/55 min-[812px]:flex-row min-[812px]:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-6 text-xs text-black/55 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/55 min-[812px]:flex-row min-[812px]:items-center">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="font-semibold text-black">
+            <span className="font-semibold text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
               {BRAND.name}
             </span>
             <span>{BRAND.audience}</span>
           </div>
-          <p className="text-xs text-black/55">
+          <p className="text-xs text-black/55 [[data-theme=inverted]_&]:text-white/55">
             Illustration. Scan accuracy varies by room: always verify dimensions
             on site before cutting or ordering.
           </p>

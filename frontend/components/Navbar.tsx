@@ -1,14 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, Contrast, Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
+import { themeStore } from "@/lib/themeStore";
 
 export function Navbar() {
   const headerRef = useRef<HTMLElement | null>(null);
+  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const themeMode = useSyncExternalStore(
+    themeStore.subscribe,
+    themeStore.get,
+    () => "light" as const
+  );
+  const isInverted = themeMode === "inverted";
 
   useEffect(() => {
     const headerEl = headerRef.current;
@@ -59,9 +67,29 @@ export function Navbar() {
 
     sync(scrollStore.get());
     const unsub = scrollStore.subscribe(sync);
+
+    let idleId = 0;
+    const warm = () => {
+      const btn = toggleBtnRef.current;
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      themeStore.warmAt(r.left + r.width * 0.5, r.top + r.height * 0.5);
+    };
+    const timerId = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) {
+        idleId = window.requestIdleCallback(warm, { timeout: 1500 });
+      } else {
+        warm();
+      }
+    }, 900);
+
     return () => {
       ro?.disconnect();
       unsub();
+      window.clearTimeout(timerId);
+      if (idleId && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+      }
     };
   }, [menuOpen]);
 
@@ -87,6 +115,16 @@ export function Navbar() {
     }
   };
 
+  const handleToggleTheme = () => {
+    const btn = toggleBtnRef.current;
+    if (btn) {
+      const r = btn.getBoundingClientRect();
+      themeStore.toggleFromPoint(r.left + r.width * 0.5, r.top + r.height * 0.5);
+      return;
+    }
+    themeStore.toggleFromPoint((window.innerWidth || 1440) - 56, 32);
+  };
+
   return (
     <>
       <header
@@ -94,12 +132,12 @@ export function Navbar() {
         data-scrolled="false"
         data-hidden="false"
         data-over-dark="true"
-        className="group fixed inset-x-0 top-0 z-40 h-16 translate-y-0 bg-transparent transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[hidden=true]:-translate-y-full data-[over-dark=false]:data-[scrolled=true]:bg-[#F0F1FA]/92 data-[over-dark=true]:data-[scrolled=true]:bg-[#07080C]/85 focus-within:translate-y-0"
+        className="group fixed inset-x-0 top-0 z-40 h-16 translate-y-0 bg-transparent transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] will-change-transform data-[hidden=true]:-translate-y-full data-[over-dark=false]:data-[scrolled=true]:bg-[#F0F1FA]/92 data-[over-dark=true]:data-[scrolled=true]:bg-[#07080C]/85 [[data-theme=inverted]_&]:data-[over-dark=false]:data-[scrolled=true]:bg-[#07080C]/90 [[data-theme=inverted]_&]:data-[over-dark=true]:data-[scrolled=true]:bg-[#F0F1FA]/92 focus-within:translate-y-0"
       >
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-[25px] min-[812px]:px-[max(5vw,40px)]">
           <Link
             href="/"
-            className="text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70 group-data-[over-dark=true]:text-[#F0F1FA]"
+            className="text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70 group-data-[over-dark=true]:text-[#F0F1FA] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black"
           >
             {BRAND.name}
           </Link>
@@ -111,7 +149,7 @@ export function Navbar() {
               aria-expanded={menuOpen}
               aria-controls="site-nav-drawer"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex h-9 items-center gap-2 rounded-[100px] bg-[#E3E5F2] px-4 text-xs font-medium text-black transition-colors duration-200 hover:bg-[#D5D8EB] group-data-[over-dark=true]:bg-white/15 group-data-[over-dark=true]:text-[#F0F1FA] group-data-[over-dark=true]:hover:bg-white/25"
+              className="inline-flex h-9 items-center gap-2 rounded-[100px] bg-[#E3E5F2] px-4 text-xs font-medium text-black transition-colors duration-200 hover:bg-[#D5D8EB] group-data-[over-dark=true]:bg-white/15 group-data-[over-dark=true]:text-[#F0F1FA] group-data-[over-dark=true]:hover:bg-white/25 [[data-theme=inverted]_&]:bg-white/15 [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:hover:bg-white/25 [[data-theme=inverted]_&]:group-data-[over-dark=true]:bg-black/10 [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black [[data-theme=inverted]_&]:group-data-[over-dark=true]:hover:bg-black/15"
             >
               <span>{menuOpen ? "Close" : "Menu"}</span>
               {menuOpen ? (
@@ -119,6 +157,25 @@ export function Navbar() {
               ) : (
                 <Menu className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
+            </button>
+
+            {/* Circular top-right ink-wash theme toggle */}
+            <button
+              ref={toggleBtnRef}
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label={isInverted ? "Sweep ink to default theme" : "Sweep ink to inverted theme"}
+              aria-pressed={isInverted}
+              data-cursor="Ink"
+              data-magnetic="true"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/15 bg-white text-black shadow-[0_6px_18px_rgba(7,8,12,0.08)] transition-colors duration-200 hover:border-[#1A2FFB] hover:text-[#1A2FFB] group-data-[over-dark=true]:border-white/25 group-data-[over-dark=true]:bg-[#0B0C11] group-data-[over-dark=true]:text-[#F0F1FA] [[data-theme=inverted]_&]:border-white/25 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:group-data-[over-dark=true]:border-black/15 [[data-theme=inverted]_&]:group-data-[over-dark=true]:bg-white [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black"
+            >
+              <Contrast
+                className={`h-4 w-4 transition-transform duration-300 ${
+                  isInverted ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.75}
+              />
             </button>
           </div>
         </div>

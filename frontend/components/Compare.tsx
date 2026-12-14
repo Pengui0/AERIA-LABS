@@ -103,12 +103,24 @@ const AUDIT_ROWS: readonly AuditRow[] = [
 
 function StatusText({ status, label }: { status: AuditStatus; label: string }) {
   if (status === "included") {
-    return <span className="text-xs font-medium text-[#0F8B58]">{label}</span>;
+    return (
+      <span className="text-xs font-medium text-[#0F8B58] [[data-theme=inverted]_&]:text-[#3DDC97]">
+        {label}
+      </span>
+    );
   }
   if (status === "paywall-gap") {
-    return <span className="text-xs font-medium text-[#D93025]">{label}</span>;
+    return (
+      <span className="text-xs font-medium text-[#D93025] [[data-theme=inverted]_&]:text-[#FF6B63]">
+        {label}
+      </span>
+    );
   }
-  return <span className="text-xs font-medium text-[#B86E00]">{label}</span>;
+  return (
+    <span className="text-xs font-medium text-[#B86E00] [[data-theme=inverted]_&]:text-[#F5A623]">
+      {label}
+    </span>
+  );
 }
 
 export function Compare() {
@@ -172,12 +184,12 @@ export function Compare() {
   return (
     <section
       id="pricing"
-      className="below-fold-section bg-transparent px-[25px] pt-24 pb-20 text-black min-[812px]:px-[max(5vw,40px)]"
+      className="below-fold-section bg-transparent px-[25px] pt-24 pb-20 text-black [[data-theme=inverted]_&]:text-[#F0F1FA] min-[812px]:px-[max(5vw,40px)]"
     >
       <div className="mx-auto max-w-[1440px]">
         <div
           aria-hidden="true"
-          className="mb-12 flex items-center justify-between text-xs text-black/35"
+          className="mb-12 flex items-center justify-between text-xs text-black/35 [[data-theme=inverted]_&]:text-white/35"
         >
           <span>+</span>
           <span>+</span>
@@ -189,7 +201,7 @@ export function Compare() {
           <div className="col-span-12 min-[812px]:col-span-8">
             <h2
               data-scroll-skew="true"
-              className="font-medium text-black"
+              className="font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]"
               style={{
                 fontSize: "clamp(36px, 4.4vw, 64px)",
                 lineHeight: 1.05,
@@ -198,7 +210,7 @@ export function Compare() {
             >
               Free open workflow vs global scan tools.
             </h2>
-            <p className="mt-5 max-w-2xl text-base leading-[1.55] text-black/65">
+            <p className="mt-5 max-w-2xl text-base leading-[1.55] text-black/65 [[data-theme=inverted]_&]:text-white/70">
               {BRAND.name} runs on free, open tooling with no paid tier. Inspect
               every check below: working capabilities are marked included, and
               pipeline capture stages remain honestly marked planned.
@@ -208,14 +220,14 @@ export function Compare() {
           <div className="col-span-12 min-[812px]:col-span-4 min-[812px]:flex min-[812px]:justify-end">
             <div
               data-magnetic-tilt="true"
-              className="rounded-[20px] border border-black/10 bg-white px-7 py-5 text-black shadow-[0_12px_32px_rgba(7,8,12,0.06)] will-change-transform"
+              className="rounded-[20px] border border-black/10 bg-white px-7 py-5 text-black shadow-[0_12px_32px_rgba(7,8,12,0.06)] will-change-transform [[data-theme=inverted]_&]:border-white/15 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA]"
             >
-              <p className="text-xs font-medium text-black/55">
+              <p className="text-xs font-medium text-black/55 [[data-theme=inverted]_&]:text-white/60">
                 Free open plan
               </p>
-              <p className="mt-2 font-medium tabular-nums text-3xl text-[#1A2FFB]">
+              <p className="mt-2 font-medium tabular-nums text-3xl text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#4DA3FF]">
                 {BRAND.currencySymbol}0{" "}
-                <span className="text-xs font-normal text-black/55">
+                <span className="text-xs font-normal text-black/55 [[data-theme=inverted]_&]:text-white/55">
                   / local plans &amp; DXF
                 </span>
               </p>
@@ -223,7 +235,7 @@ export function Compare() {
           </div>
         </div>
 
-        {/* Light-surface Data Table 4 searchable, expandable audit matrix */}
+        {/* Light-surface Data Table 4 (flips cleanly to dark #0B0C11 under inverted theme) */}
         <div
           data-scroll-inertia="true"
           data-inertia-scale="0.6"
@@ -231,16 +243,16 @@ export function Compare() {
         >
           <div
             ref={tableCardRef}
-            className="overflow-hidden rounded-[20px] border border-black/10 bg-white text-black opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.06)]"
+            className="overflow-hidden rounded-[20px] border border-black/10 bg-white text-black opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.06)] [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-[#0B0C11] [[data-theme=inverted]_&]:text-[#F0F1FA]"
           >
             {/* Top Toolbar */}
-            <div className="flex flex-col justify-between gap-4 border-b border-black/10 px-6 py-4 sm:flex-row sm:items-center">
-              <h3 className="text-[15px] font-medium text-black">
+            <div className="flex flex-col justify-between gap-4 border-b border-black/10 px-6 py-4 [[data-theme=inverted]_&]:border-white/10 sm:flex-row sm:items-center">
+              <h3 className="text-[15px] font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
                 Capability checks &amp; competitor comparison
               </h3>
               <label className="relative flex w-full items-center sm:w-64">
                 <Search
-                  className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-black/40"
+                  className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-black/40 [[data-theme=inverted]_&]:text-white/40"
                   strokeWidth={1.7}
                 />
                 <input
@@ -249,7 +261,7 @@ export function Compare() {
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search checks"
                   aria-label="Search workflow checks"
-                  className="h-9 w-full rounded-[10px] border border-black/10 bg-[#F0F1FA]/70 pl-9 pr-3 text-xs text-black placeholder:text-black/45 focus:border-[#1A2FFB] focus:bg-white focus:outline-none"
+                  className="h-9 w-full rounded-[10px] border border-black/10 bg-[#F0F1FA]/70 pl-9 pr-3 text-xs text-black placeholder:text-black/45 focus:border-[#1A2FFB] focus:bg-white focus:outline-none [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:placeholder:text-white/40"
                 />
               </label>
             </div>
@@ -258,7 +270,7 @@ export function Compare() {
             <div className="overflow-x-auto">
               <div className="min-w-[760px]">
                 {/* Header Row */}
-                <div className="grid grid-cols-12 items-center border-b border-black/10 px-6 py-3 text-xs font-medium text-black/45">
+                <div className="grid grid-cols-12 items-center border-b border-black/10 px-6 py-3 text-xs font-medium text-black/45 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/45">
                   <div className="col-span-5 pl-7">Check</div>
                   <div className="col-span-2">Scope</div>
                   <div className="col-span-2">Result</div>
@@ -267,9 +279,9 @@ export function Compare() {
                 </div>
 
                 {/* Expandable Accordion Rows */}
-                <div className="divide-y divide-black/[0.08]">
+                <div className="divide-y divide-black/[0.08] [[data-theme=inverted]_&]:divide-white/[0.07]">
                   {filteredRows.length === 0 ? (
-                    <div className="px-6 py-10 text-center text-sm text-black/50">
+                    <div className="px-6 py-10 text-center text-sm text-black/50 [[data-theme=inverted]_&]:text-white/50">
                       No checks matched &ldquo;{query}&rdquo;.
                     </div>
                   ) : (
@@ -281,8 +293,8 @@ export function Compare() {
                           key={row.id}
                           className={
                             isHighlight
-                              ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] transition-colors duration-200"
-                              : "transition-colors duration-200 hover:bg-[#F0F1FA]/50"
+                              ? "border-l-2 border-l-[#D93025] bg-[#FF4C41]/[0.05] transition-colors duration-200 [[data-theme=inverted]_&]:border-l-[#FF6B63] [[data-theme=inverted]_&]:bg-[#FF4C41]/[0.09]"
+                              : "transition-colors duration-200 hover:bg-[#F0F1FA]/50 [[data-theme=inverted]_&]:hover:bg-white/[0.025]"
                           }
                         >
                           <button
@@ -293,22 +305,24 @@ export function Compare() {
                           >
                             <div className="col-span-5 flex items-start gap-3 pr-3">
                               <ChevronRight
-                                className={`mt-0.5 h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 ${
-                                  isOpen ? "rotate-90 text-[#1A2FFB]" : ""
+                                className={`mt-0.5 h-4 w-4 shrink-0 text-black/40 transition-transform duration-200 [[data-theme=inverted]_&]:text-white/45 ${
+                                  isOpen
+                                    ? "rotate-90 text-[#1A2FFB] [[data-theme=inverted]_&]:text-[#4DA3FF]"
+                                    : ""
                                 }`}
                                 strokeWidth={1.7}
                               />
                               <div>
-                                <div className="text-[14px] font-medium text-black">
+                                <div className="text-[14px] font-medium text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
                                   {row.check}
                                 </div>
-                                <div className="mt-0.5 text-[11px] tabular-nums text-black/45">
+                                <div className="mt-0.5 text-[11px] tabular-nums text-black/45 [[data-theme=inverted]_&]:text-white/40">
                                   {row.runId}
                                 </div>
                               </div>
                             </div>
 
-                            <div className="col-span-2 pr-2 text-xs text-black/65">
+                            <div className="col-span-2 pr-2 text-xs text-black/65 [[data-theme=inverted]_&]:text-white/65">
                               {row.owner}
                             </div>
 
@@ -319,25 +333,25 @@ export function Compare() {
                               />
                             </div>
 
-                            <div className="col-span-2 pr-2 text-xs text-black/60">
+                            <div className="col-span-2 pr-2 text-xs text-black/60 [[data-theme=inverted]_&]:text-white/60">
                               {row.peersScan}
                             </div>
 
-                            <div className="col-span-1 text-right text-xs text-black/55">
+                            <div className="col-span-1 text-right text-xs text-black/55 [[data-theme=inverted]_&]:text-white/55">
                               {row.peersCad}
                             </div>
                           </button>
 
                           {isOpen && (
-                            <div className="border-t border-black/[0.06] bg-[#F7F8FC] px-6 py-4 pl-[52px]">
-                              <p className="max-w-3xl text-xs leading-[1.6] text-black/75">
+                            <div className="border-t border-black/[0.06] bg-[#F7F8FC] px-6 py-4 pl-[52px] [[data-theme=inverted]_&]:border-white/[0.06] [[data-theme=inverted]_&]:bg-white/[0.02]">
+                              <p className="max-w-3xl text-xs leading-[1.6] text-black/75 [[data-theme=inverted]_&]:text-white/70">
                                 {row.detail}
                               </p>
                               <div className="mt-3 flex flex-wrap gap-2">
                                 {row.artifacts.map((artifact) => (
                                   <span
                                     key={artifact}
-                                    className="rounded-[6px] border border-black/10 bg-white px-2.5 py-1 text-xs tabular-nums text-black/75"
+                                    className="rounded-[6px] border border-black/10 bg-white px-2.5 py-1 text-xs tabular-nums text-black/75 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:bg-white/[0.04] [[data-theme=inverted]_&]:text-white/75"
                                   >
                                     {artifact}
                                   </span>
@@ -354,7 +368,7 @@ export function Compare() {
             </div>
 
             {/* Footer summary */}
-            <div className="flex flex-col justify-between gap-2 border-t border-black/10 px-6 py-3.5 text-xs text-black/45 sm:flex-row sm:items-center">
+            <div className="flex flex-col justify-between gap-2 border-t border-black/10 px-6 py-3.5 text-xs text-black/45 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/45 sm:flex-row sm:items-center">
               <span className="tabular-nums">
                 Showing {filteredRows.length} of {AUDIT_ROWS.length} workflow checks
               </span>
@@ -363,7 +377,7 @@ export function Compare() {
           </div>
         </div>
 
-        <p className="mt-4 text-xs text-black/50">
+        <p className="mt-4 text-xs text-black/50 [[data-theme=inverted]_&]:text-white/50">
           Comparison reflects publicly documented capabilities across Polycam,
           CubiCasa, Magicplan, and Planner 5D. Unbuilt or unverified items are
           labelled &ldquo;planned&rdquo; or &ldquo;unverified&rdquo;.

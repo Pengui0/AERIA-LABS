@@ -1,6 +1,6 @@
 import { clamp01 } from "@/lib/sequence";
 
-// Runtime glyph atlas ordered by visual density: " .:-=+*#%@" + "+ | / \"
+// Runtime glyph atlas ordered by visual density + geometric architectural strokes
 export const ATLAS_GLYPHS = [
   " ",
   ".",
@@ -16,6 +16,9 @@ export const ATLAS_GLYPHS = [
   "%",
   "@",
 ] as const;
+
+// Padded to Power-Of-Two (16 * 128 = 2048x128) so WebGL 1 generates full trilinear mipmaps
+export const ATLAS_SLOTS = 16;
 
 export const MASK_W = 128;
 export const MASK_H = 72;
@@ -48,25 +51,97 @@ export function compileWebglShader(
 }
 
 export function createGlyphAtlasCanvas(): HTMLCanvasElement {
-  const cell = 64;
+  const cell = 128;
   const count = ATLAS_GLYPHS.length;
   const canvas = document.createElement("canvas");
-  canvas.width = cell * count;
+  canvas.width = cell * ATLAS_SLOTS;
   canvas.height = cell;
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#FFFFFF";
-    ctx.font =
-      '700 46px ui-monospace, "Cascadia Mono", Consolas, monospace';
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.font = '700 84px "Cascadia Mono", Consolas, ui-monospace, monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+
     for (let i = 0; i < count; i++) {
-      ctx.fillText(ATLAS_GLYPHS[i], i * cell + cell * 0.5, cell * 0.52);
+      const ch = ATLAS_GLYPHS[i];
+      const cx = i * cell + cell * 0.5;
+      const cy = cell * 0.5;
+      const strokeW = 10.5;
+      ctx.lineWidth = strokeW;
+
+      // Crisp geometric strokes for core architectural symbols; font fallback for rich symbols
+      if (ch === " ") {
+        continue;
+      } else if (ch === ".") {
+        ctx.beginPath();
+        ctx.arc(cx, cy + 16, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ch === ":") {
+        ctx.beginPath();
+        ctx.arc(cx, cy - 18, 7, 0, Math.PI * 2);
+        ctx.arc(cx, cy + 18, 7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (ch === "-") {
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy);
+        ctx.lineTo(cx + 28, cy);
+        ctx.stroke();
+      } else if (ch === "|") {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 36);
+        ctx.lineTo(cx, cy + 36);
+        ctx.stroke();
+      } else if (ch === "/") {
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, cy + 34);
+        ctx.lineTo(cx + 26, cy - 34);
+        ctx.stroke();
+      } else if (ch === "\\") {
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, cy - 34);
+        ctx.lineTo(cx + 26, cy + 34);
+        ctx.stroke();
+      } else if (ch === "=") {
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy - 13);
+        ctx.lineTo(cx + 28, cy - 13);
+        ctx.moveTo(cx - 28, cy + 13);
+        ctx.lineTo(cx + 28, cy + 13);
+        ctx.stroke();
+      } else if (ch === "+") {
+        ctx.beginPath();
+        ctx.moveTo(cx - 28, cy);
+        ctx.lineTo(cx + 28, cy);
+        ctx.moveTo(cx, cy - 28);
+        ctx.lineTo(cx, cy + 28);
+        ctx.stroke();
+      } else {
+        ctx.fillText(ch, cx, cy + 3);
+      }
     }
   }
   return canvas;
+}
+
+export function createMipmappedAtlasTexture(
+  gl: WebGLRenderingContext,
+  canvas: HTMLCanvasElement
+): WebGLTexture | null {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  return tex;
 }
 
 export function createLinearTexture(gl: WebGLRenderingContext): WebGLTexture | null {

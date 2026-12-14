@@ -5,38 +5,20 @@ import { ArrowUpRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 import { adaptiveQuality } from "@/lib/adaptiveQuality";
+import { themeStore } from "@/lib/themeStore";
 import { clamp01 } from "@/lib/sequence";
-
-// Runtime glyph atlas ordered by ink density: " .:-=+*#%@" + "+ | / \"
-const ATLAS_GLYPHS = [
-  " ",
-  ".",
-  ":",
-  "-",
-  "|",
-  "/",
-  "\\",
-  "=",
-  "+",
-  "*",
-  "#",
-  "%",
-  "@",
-] as const;
-
-const MASK_W = 128;
-const MASK_H = 72;
-const PHYS_W = 64;
-const PHYS_H = 36;
-
-const VERTEX_SHADER = /* glsl */ `
-  attribute vec2 aPos;
-  varying vec2 vUv;
-  void main() {
-    vUv = aPos * 0.5 + 0.5;
-    gl_Position = vec4(aPos, 0.0, 1.0);
-  }
-`;
+import {
+  ATLAS_GLYPHS,
+  ATLAS_SLOTS,
+  FULLSCREEN_QUAD_VS,
+  MASK_H,
+  MASK_W,
+  PHYS_H,
+  PHYS_W,
+  compileWebglShader,
+  createGlyphAtlasCanvas,
+  createMipmappedAtlasTexture,
+} from "@/lib/asciiWebgl";
 
 const FRAGMENT_SHADER = /* glsl */ `
   precision highp float;
@@ -60,6 +42,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uGlyphCount;
   uniform float uImageAspect;
   uniform vec4 uTextUvBox;
+  uniform float uPaperInvert;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
@@ -82,9 +65,10 @@ const FRAGMENT_SHADER = /* glsl */ `
       return 0.0;
     }
     float clamped = clamp(floor(idx + 0.5), 0.0, uGlyphCount - 1.0);
-    float u = (clamped + clamp(localUv.x, 0.04, 0.96)) / uGlyphCount;
-    float v = clamp(localUv.y, 0.04, 0.96);
-    return texture2D(uAtlasTex, vec2(u, v)).r;
+    float u = (clamped + clamp(localUv.x, 0.06, 0.94)) / ${ATLAS_SLOTS}.0;
+    float v = clamp(localUv.y, 0.06, 0.94);
+    float raw = texture2D(uAtlasTex, vec2(u, v)).r;
+    return smoothstep(0.28, 0.56, raw);
   }
 
   void main() {
@@ -92,10 +76,12 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 px = uvTop * uResolution;
     float viewAspect = uResolution.x / max(1.0, uResolution.y);
 
-    // Dark stage #07080C, warm-white glyphs, amber scanner highlight #F5A623
-    vec3 stageBg = vec3(0.02745, 0.03137, 0.04706);
-    vec3 warmWhite = vec3(0.957, 0.941, 0.910);
-    vec3 amber = vec3(0.961, 0.651, 0.137);
+    // Dark stage #07080C <-> Alabaster paper #F0F1FA on ink-wash invert
+    vec3 obsidianBg = vec3(0.02745, 0.03137, 0.04706);
+    vec3 alabasterBg = vec3(0.9412, 0.9451, 0.9804);
+    vec3 stageBg = mix(obsidianBg, alabasterBg, uPaperInvert);
+    vec3 warmWhite = mix(vec3(0.957, 0.941, 0.910), vec3(0.075, 0.082, 0.125), uPaperInvert);
+    vec3 amber = mix(vec3(0.961, 0.651, 0.137), vec3(0.102, 0.184, 0.984), uPaperInvert);
 
     // 1. Sharp hero render matching CSS object-cover
     vec2 heroUvFull = coverUv(uvTop, viewAspect, uImageAspect);
@@ -130,8 +116,8 @@ const FRAGMENT_SHADER = /* glsl */ `
       shockVec = normalize(toClick + vec2(0.0001)) * shockEnv * 20.0 * uDpr;
     }
 
-    // 3. Finer 6px headline glyph assembly during intro
-    float cellSize6 = 6.0 * uDpr;
+    // 3. Finer 7px headline glyph assembly during intro
+    float cellSize6 = 7.0 * uDpr;
     vec2 cellId6 = floor(px / cellSize6);
     vec2 cellOrigin6 = cellId6 * cellSize6;
     vec2 cellCenterUv6 = (cellOrigin6 + cellSize6 * 0.5) / uResolution;
@@ -163,8 +149,8 @@ const FRAGMENT_SHADER = /* glsl */ `
       headlineGlyphInk = g6 * textMask * (1.0 - headlineDomFade);
     }
 
-    // 4. 10px ASCII field of /images/hero.webp
-    float cellSize10 = 10.0 * uDpr;
+    // 4. 11px razor-sharp ASCII field of /images/hero.webp
+    float cellSize10 = 11.0 * uDpr;
     vec2 cellId10 = floor(px / cellSize10);
     vec2 cellOrigin10 = cellId10 * cellSize10;
     vec2 cellCenterUv10 = (cellOrigin10 + cellSize10 * 0.5) / uResolution;
@@ -209,44 +195,6 @@ const FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(color, 1.0);
   }
 `;
-
-function compileShader(
-  gl: WebGLRenderingContext,
-  type: number,
-  src: string
-): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, src);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
-function createGlyphAtlasCanvas(): HTMLCanvasElement {
-  const cell = 64;
-  const count = ATLAS_GLYPHS.length;
-  const canvas = document.createElement("canvas");
-  canvas.width = cell * count;
-  canvas.height = cell;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.fillStyle = "#000000";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font =
-      '700 46px ui-monospace, "Cascadia Mono", Consolas, monospace';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (let i = 0; i < count; i++) {
-      ctx.fillText(ATLAS_GLYPHS[i], i * cell + cell * 0.5, cell * 0.52);
-    }
-  }
-  return canvas;
-}
 
 function paintHeadlineTextCanvas(
   canvas: HTMLCanvasElement,
@@ -398,6 +346,7 @@ export function Hero() {
       antialias: false,
       depth: false,
       stencil: false,
+      preserveDrawingBuffer: true,
       powerPreference: "high-performance",
     });
 
@@ -406,8 +355,8 @@ export function Hero() {
       return;
     }
 
-    const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    const vs = compileWebglShader(gl, gl.VERTEX_SHADER, FULLSCREEN_QUAD_VS);
+    const fs = compileWebglShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
     if (!vs || !fs) {
       queueMicrotask(() => setWebglFailed(true));
       return;
@@ -475,9 +424,7 @@ export function Hero() {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
 
     const atlasCanvas = createGlyphAtlasCanvas();
-    const atlasTex = makeTex();
-    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+    const atlasTex = createMipmappedAtlasTexture(gl, atlasCanvas);
 
     const maskData = new Float32Array(MASK_W * MASK_H);
     const maskBytes = new Uint8Array(MASK_W * MASK_H * 4);
@@ -536,6 +483,16 @@ export function Hero() {
     const uGlyphCount = gl.getUniformLocation(program, "uGlyphCount");
     const uImageAspect = gl.getUniformLocation(program, "uImageAspect");
     const uTextUvBox = gl.getUniformLocation(program, "uTextUvBox");
+    const uPaperInvert = gl.getUniformLocation(program, "uPaperInvert");
+
+    let paperInvert = themeStore.get() === "inverted" ? 1 : 0;
+    let redrawOnTheme: ((now: number) => void) | null = null;
+    const unsubTheme = themeStore.subscribe((mode) => {
+      paperInvert = mode === "inverted" ? 1 : 0;
+      needsRender = true;
+      // Redraw synchronously inside startViewTransition callback before Chromium captures ::view-transition-new(root)
+      redrawOnTheme?.(performance.now());
+    });
 
     let heroImageAspect = 16 / 9;
     let heroLoaded = false;
@@ -619,6 +576,63 @@ export function Hero() {
 
     let lastDomOpacity = -1;
     let lastImgOpacity = -1;
+
+    const drawHero = (now: number, shockActive: boolean, shockAge: number) => {
+      const elapsedSec = (now - startTimeMs) / 1000;
+      const pScroll = metricsRef.current.scrollP;
+      if (pScroll >= 0.995) return;
+
+      const ptr = pointerRef.current;
+      const clk = clickRef.current;
+
+      needsRender = false;
+      metricsRef.current.scrollDirty = false;
+
+      gl.useProgram(program);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, heroTex);
+      gl.uniform1i(uHeroTex, 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, textTex);
+      gl.uniform1i(uTextTex, 1);
+
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.uniform1i(uAtlasTex, 2);
+
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.uniform1i(uMaskTex, 3);
+
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, physTex);
+      gl.uniform1i(uPhysicsTex, 4);
+
+      gl.uniform2f(uResolution, canvas.width, canvas.height);
+      gl.uniform1f(uDpr, dpr);
+      gl.uniform1f(uTime, heroLoaded ? elapsedSec : Math.min(elapsedSec, 0.4));
+      gl.uniform1f(uScroll, pScroll);
+      gl.uniform2f(uPointer, ptr.u, ptr.v);
+      gl.uniform1f(uPointerActive, ptr.active);
+      gl.uniform2f(uClickPos, clk.u, clk.v);
+      gl.uniform1f(uClickAge, shockActive ? shockAge : -1);
+      gl.uniform1f(uGlyphCount, ATLAS_GLYPHS.length);
+      gl.uniform1f(uImageAspect, heroImageAspect);
+      gl.uniform4f(uTextUvBox, textBox[0], textBox[1], textBox[2], textBox[3]);
+      gl.uniform1f(uPaperInvert, paperInvert);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    };
+
+    redrawOnTheme = (now: number) => {
+      if (disposed || !viewportVisible) return;
+      const clk = clickRef.current;
+      const shockAge = clk.active ? (now - clk.startMs) / 1000 : -1;
+      const shockActive = clk.active && shockAge >= 0 && shockAge < 1.25;
+      drawHero(now, shockActive, shockAge);
+    };
 
     const unsubFrame = scrollStore.subscribeFrame((now, dt) => {
       if (disposed || document.hidden || !viewportVisible) return;
@@ -792,44 +806,7 @@ export function Hero() {
 
       if (!somethingMoves || pScroll >= 0.995) return;
 
-      needsRender = false;
-      metricsRef.current.scrollDirty = false;
-
-      gl.useProgram(program);
-
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, heroTex);
-      gl.uniform1i(uHeroTex, 0);
-
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, textTex);
-      gl.uniform1i(uTextTex, 1);
-
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-      gl.uniform1i(uAtlasTex, 2);
-
-      gl.activeTexture(gl.TEXTURE3);
-      gl.bindTexture(gl.TEXTURE_2D, maskTex);
-      gl.uniform1i(uMaskTex, 3);
-
-      gl.activeTexture(gl.TEXTURE4);
-      gl.bindTexture(gl.TEXTURE_2D, physTex);
-      gl.uniform1i(uPhysicsTex, 4);
-
-      gl.uniform2f(uResolution, canvas.width, canvas.height);
-      gl.uniform1f(uDpr, dpr);
-      gl.uniform1f(uTime, heroLoaded ? elapsedSec : Math.min(elapsedSec, 0.4));
-      gl.uniform1f(uScroll, pScroll);
-      gl.uniform2f(uPointer, ptr.u, ptr.v);
-      gl.uniform1f(uPointerActive, ptr.active);
-      gl.uniform2f(uClickPos, clk.u, clk.v);
-      gl.uniform1f(uClickAge, shockActive ? shockAge : -1);
-      gl.uniform1f(uGlyphCount, ATLAS_GLYPHS.length);
-      gl.uniform1f(uImageAspect, heroImageAspect);
-      gl.uniform4f(uTextUvBox, textBox[0], textBox[1], textBox[2], textBox[3]);
-
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      drawHero(now, shockActive, shockAge);
     });
 
     return () => {
@@ -838,6 +815,7 @@ export function Hero() {
       ro.disconnect();
       io.disconnect();
       unsubQ();
+      unsubTheme();
       unsubScroll();
       unsubFrame();
       gl.deleteTexture(heroTex);
@@ -890,16 +868,17 @@ export function Hero() {
   return (
     <section
       ref={runwayRef}
-      className={`relative bg-[#07080C] text-[#F0F1FA] ${
+      className={`relative bg-[#07080C] text-[#F0F1FA] [[data-theme=inverted]_&]:bg-[#F0F1FA] [[data-theme=inverted]_&]:text-black ${
         reducedMotion || webglFailed ? "min-h-screen" : "h-[210vh]"
       }`}
     >
       <div
         ref={stickyRef}
+        data-sticky-id="hero"
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onClick={handleClick}
-        className="sticky top-0 flex h-screen w-full flex-col justify-end overflow-hidden bg-[#07080C]"
+        className="sticky top-0 flex h-screen w-full flex-col justify-end overflow-hidden bg-[#07080C] [[data-theme=inverted]_&]:bg-[#F0F1FA]"
       >
         {/* Static high-res flat render shown directly in fallback/reduced-motion OR swapped seamlessly at scroll end */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -937,13 +916,13 @@ export function Hero() {
                 lineHeight: 1.05,
                 letterSpacing: "-0.02em",
               }}
-              className="font-medium text-[#F0F1FA]"
+              className="font-medium text-[#F0F1FA] [[data-theme=inverted]_&]:text-black"
             >
               Scan a flat.
               <br />
               Plan it right.
             </h1>
-            <p className="mt-4 max-w-lg text-[16px] leading-[1.5] text-[#F0F1FA]/75">
+            <p className="mt-4 max-w-lg text-[16px] leading-[1.5] text-[#F0F1FA]/75 [[data-theme=inverted]_&]:text-black/75">
               {BRAND.tagline}
             </p>
           </div>

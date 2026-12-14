@@ -25,22 +25,24 @@ export default function HomePage() {
       <HangingTag />
       <ChapterRail />
 
-      <main className="relative">
-        <div id="overview" className="relative z-[2]">
-          <Hero />
-        </div>
-        <div className="relative z-[2]">
-          <TextCylinder />
-          <FeatureTheater />
-        </div>
-        <Chapters />
-        <div className="relative z-[3]">
-          <Compare />
-        </div>
-      </main>
+      <div id="aeria-flow-root" className="relative">
+        <main className="relative">
+          <div id="overview" className="relative z-[2]">
+            <Hero />
+          </div>
+          <div className="relative z-[2]">
+            <TextCylinder />
+            <FeatureTheater />
+          </div>
+          <Chapters />
+          <div className="relative z-[3]">
+            <Compare />
+          </div>
+        </main>
 
-      <div className="relative z-[3]">
-        <Footer />
+        <div className="relative z-[3]">
+          <Footer />
+        </div>
       </div>
     </div>
   );

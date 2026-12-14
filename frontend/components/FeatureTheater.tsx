@@ -339,13 +339,16 @@ export function FeatureTheater() {
       id="features"
       ref={runwayRef}
       aria-label="Rule checks and exports"
-      className="relative h-[360vh] border-t border-white/10 bg-[#07080C] text-[#F0F1FA] lg:h-[540vh]"
+      className="relative h-[360vh] border-t border-white/10 bg-[#07080C] text-[#F0F1FA] [[data-theme=inverted]_&]:border-black/10 [[data-theme=inverted]_&]:bg-[#F0F1FA] [[data-theme=inverted]_&]:text-black lg:h-[540vh]"
     >
-      <div className="sticky top-16 flex min-h-[calc(100vh-64px)] w-full flex-col justify-center px-[25px] py-6 min-[812px]:px-[max(5vw,40px)] lg:top-0 lg:h-screen lg:py-0">
+      <div
+        data-sticky-id="features"
+        className="sticky top-16 flex min-h-[calc(100vh-64px)] w-full flex-col justify-center px-[25px] py-6 min-[812px]:px-[max(5vw,40px)] lg:top-0 lg:h-screen lg:py-0"
+      >
         <div className="mx-auto grid w-full max-w-[1440px] grid-cols-12 items-center gap-6 lg:gap-[3vw]">
           {/* Desktop Left 5 Columns: 6-feature interactive list */}
           <div className="hidden lg:col-span-5 lg:block">
-            <div className="flex flex-col divide-y divide-white/10 border-y border-white/10">
+            <div className="flex flex-col divide-y divide-white/10 border-y border-white/10 [[data-theme=inverted]_&]:divide-black/10 [[data-theme=inverted]_&]:border-black/10">
               {FEATURES.map((feat, idx) => {
                 const isActive = idx === activeIndex;
                 return (
@@ -361,7 +364,9 @@ export function FeatureTheater() {
                       <span
                         style={{ color: isActive ? feat.color : undefined }}
                         className={`text-xs font-medium tabular-nums transition-opacity duration-300 ${
-                          isActive ? "opacity-100" : "text-white opacity-35"
+                          isActive
+                            ? "opacity-100"
+                            : "text-white opacity-35 [[data-theme=inverted]_&]:text-black"
                         }`}
                       >
                         {feat.num}
@@ -373,7 +378,7 @@ export function FeatureTheater() {
                           lineHeight: 1.05,
                           letterSpacing: "-0.02em",
                         }}
-                        className={`font-medium text-[#F0F1FA] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${
+                        className={`font-medium text-[#F0F1FA] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.16,1,.3,1)] [[data-theme=inverted]_&]:text-black ${
                           isActive
                             ? "translate-x-1 opacity-100"
                             : "opacity-35 group-hover:opacity-65"
@@ -392,7 +397,7 @@ export function FeatureTheater() {
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <p className="pt-2.5 text-[15px] leading-[1.55] text-white/70">
+                        <p className="pt-2.5 text-[15px] leading-[1.55] text-white/70 [[data-theme=inverted]_&]:text-black/70">
                           {feat.line}
                         </p>
                       </div>
@@ -413,7 +418,7 @@ export function FeatureTheater() {
               {FEATURES.map((feat, idx) => (
                 <div
                   key={feat.slug}
-                  className="h-[2px] w-full overflow-hidden rounded-full bg-white/15"
+                  className="h-[2px] w-full overflow-hidden rounded-full bg-white/15 [[data-theme=inverted]_&]:bg-black/15"
                 >
                   <div
                     ref={(el) => {
@@ -502,10 +507,10 @@ export function FeatureTheater() {
               </div>
             </div>
 
-            <p className="mt-3 text-xs text-white/40">Illustration</p>
+            <p className="mt-3 text-xs text-white/40 [[data-theme=inverted]_&]:text-black/45">Illustration</p>
 
             {/* Mobile active feature title + description cleanly below pinned video */}
-            <div className="mt-5 border-t border-white/10 pt-4 lg:hidden">
+            <div className="mt-5 border-t border-white/10 pt-4 [[data-theme=inverted]_&]:border-black/10 lg:hidden">
               <div className="flex items-baseline gap-3">
                 <span
                   style={{ color: activeFeature.color }}
@@ -519,12 +524,12 @@ export function FeatureTheater() {
                     lineHeight: 1.05,
                     letterSpacing: "-0.02em",
                   }}
-                  className="font-medium text-[#F0F1FA]"
+                  className="font-medium text-[#F0F1FA] [[data-theme=inverted]_&]:text-black"
                 >
                   {activeFeature.title}
                 </h3>
               </div>
-              <p className="mt-2 text-[15px] leading-[1.55] text-white/75">
+              <p className="mt-2 text-[15px] leading-[1.55] text-white/75 [[data-theme=inverted]_&]:text-black/75">
                 {activeFeature.line}
               </p>
             </div>

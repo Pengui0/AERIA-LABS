@@ -3,15 +3,18 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { scrollStore } from "@/components/SmoothScroll";
 import { adaptiveQuality } from "@/lib/adaptiveQuality";
+import { themeStore } from "@/lib/themeStore";
 import { clamp01 } from "@/lib/sequence";
 import {
   ATLAS_GLYPHS,
+  ATLAS_SLOTS,
   FULLSCREEN_QUAD_VS,
   PHYS_H,
   PHYS_W,
   compileWebglShader,
   createGlyphAtlasCanvas,
   createLinearTexture,
+  createMipmappedAtlasTexture,
   createPhysicsGridBuffers,
   injectPhysicsImpulse,
   updatePhysicsTexture,
@@ -37,6 +40,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uClickAge;
   uniform float uGlyphCount;
   uniform float uVisFade;
+  uniform float uDarkBg;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(127.1, 311.7));
@@ -49,9 +53,10 @@ const FRAGMENT_SHADER = /* glsl */ `
       return 0.0;
     }
     float clamped = clamp(floor(idx + 0.5), 0.0, uGlyphCount - 1.0);
-    float u = (clamped + clamp(localUv.x, 0.05, 0.95)) / uGlyphCount;
-    float v = clamp(localUv.y, 0.05, 0.95);
-    return texture2D(uAtlasTex, vec2(u, v)).r;
+    float u = (clamped + clamp(localUv.x, 0.06, 0.94)) / ${ATLAS_SLOTS}.0;
+    float v = clamp(localUv.y, 0.06, 0.94);
+    float raw = texture2D(uAtlasTex, vec2(u, v)).r;
+    return smoothstep(0.28, 0.56, raw);
   }
 
   void main() {
@@ -59,10 +64,12 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 px = uvTop * uResolution;
     float viewAspect = uResolution.x / max(1.0, uResolution.y);
 
-    // Light drafting paper #F0F1FA, charcoal drafting ink, electric blue #1A2FFB accent
-    vec3 paperBg = vec3(0.9412, 0.9451, 0.9804);
-    vec3 charcoalInk = vec3(0.08, 0.09, 0.14);
-    vec3 electricBlue = vec3(0.102, 0.184, 0.984);
+    // Light drafting paper #F0F1FA <-> Obsidian #07080C on ink-wash invert
+    vec3 lightPaper = vec3(0.9412, 0.9451, 0.9804);
+    vec3 obsidianBg = vec3(0.02745, 0.03137, 0.04706);
+    vec3 paperBg = mix(lightPaper, obsidianBg, uDarkBg);
+    vec3 charcoalInk = mix(vec3(0.08, 0.09, 0.14), vec3(0.94, 0.95, 0.98), uDarkBg);
+    vec3 electricBlue = mix(vec3(0.102, 0.184, 0.984), vec3(0.302, 0.639, 1.0), uDarkBg);
 
     // Click shockwave ring
     float shockEnv = 0.0;
@@ -76,8 +83,8 @@ const FRAGMENT_SHADER = /* glsl */ `
       shockVec = normalize(toClick + vec2(0.0001)) * shockEnv * 18.0 * uDpr;
     }
 
-    // 14px breathable architectural glyph cells across paper margins & open ground
-    float cellSize = 14.0 * uDpr;
+    // 16px razor-sharp architectural glyph cells across paper margins & open ground
+    float cellSize = 16.0 * uDpr;
     vec2 cellId = floor(px / cellSize);
     vec2 cellOrigin = cellId * cellSize;
     vec2 cellCenterUv = (cellOrigin + cellSize * 0.5) / uResolution;
@@ -124,11 +131,11 @@ const FRAGMENT_SHADER = /* glsl */ `
     float blueMix = clamp(ptrHalo * 0.95 + shockEnv * 1.0 + length(cellPhys) * 0.6, 0.0, 1.0);
     vec3 inkColor = mix(charcoalInk, electricBlue, blueMix);
 
-    // Subtle 13-22% architectural ink on open paper, rising smoothly up to 48% right under cursor ripples
+    // Crisp high-contrast architectural ink on paper, surging cleanly under cursor ripples
     float inkAlpha = clamp(
-      (0.16 * edgeFocus + uScrollVel * 0.08 + physicsBoost * 0.32) * uVisFade,
+      (0.22 * edgeFocus + uScrollVel * 0.10 + physicsBoost * 0.36) * uVisFade,
       0.0,
-      0.52
+      0.58
     );
 
     vec3 color = mix(paperBg, inkColor, g * inkAlpha);
@@ -174,6 +181,7 @@ export function LightAsciiEnvironment() {
       antialias: false,
       depth: false,
       stencil: false,
+      preserveDrawingBuffer: true,
       powerPreference: "high-performance",
     });
 
@@ -216,9 +224,7 @@ export function LightAsciiEnvironment() {
     gl.vertexAttribPointer(aPosLoc, 2, gl.FLOAT, false, 0, 0);
 
     const atlasCanvas = createGlyphAtlasCanvas();
-    const atlasTex = createLinearTexture(gl);
-    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+    const atlasTex = createMipmappedAtlasTexture(gl, atlasCanvas);
 
     const physBuf = createPhysicsGridBuffers();
     const physTex = createLinearTexture(gl);
@@ -238,6 +244,7 @@ export function LightAsciiEnvironment() {
     const uClickAge = gl.getUniformLocation(program, "uClickAge");
     const uGlyphCount = gl.getUniformLocation(program, "uGlyphCount");
     const uVisFade = gl.getUniformLocation(program, "uVisFade");
+    const uDarkBg = gl.getUniformLocation(program, "uDarkBg");
 
     const pointer: PointerFieldState = {
       u: 0.5,
@@ -265,6 +272,7 @@ export function LightAsciiEnvironment() {
     let needsRender = true;
     let physActive = false;
     let smoothVel = 0;
+    let darkBg = themeStore.get() === "inverted" ? 1 : 0;
 
     const measure = () => {
       viewW = window.innerWidth || 1440;
@@ -288,6 +296,18 @@ export function LightAsciiEnvironment() {
     const ro = new ResizeObserver(measure);
     ro.observe(document.documentElement);
     const unsubQ = adaptiveQuality.subscribe(measure);
+    const unsubTheme = themeStore.subscribe((mode) => {
+      darkBg = mode === "inverted" ? 1 : 0;
+      needsRender = true;
+      // Redraw immediately inside startViewTransition callback before Chromium captures ::view-transition-new(root)
+      const s = scrollStore.get();
+      const visFade = reducedMotion
+        ? 1
+        : clamp01((s.scroll + viewH - workflowTopDoc + 80) / 260);
+      if (visFade > 0.005) {
+        drawScene(reducedMotion ? 0 : performance.now(), visFade, s.scroll);
+      }
+    });
 
     const onPointerMove = (e: PointerEvent) => {
       if (reducedMotion) return;
@@ -349,6 +369,7 @@ export function LightAsciiEnvironment() {
       gl.uniform1f(uClickAge, shockActive ? shockAge : -1);
       gl.uniform1f(uGlyphCount, ATLAS_GLYPHS.length);
       gl.uniform1f(uVisFade, visFade);
+      gl.uniform1f(uDarkBg, darkBg);
 
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
@@ -422,6 +443,7 @@ export function LightAsciiEnvironment() {
     return () => {
       ro.disconnect();
       unsubQ();
+      unsubTheme();
       unsubScroll();
       unsubFrame();
       window.removeEventListener("pointermove", onPointerMove);
