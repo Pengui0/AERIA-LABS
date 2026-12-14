@@ -731,6 +731,7 @@ export function Hero() {
       {/* Seamless infinite-pool full-bleed horizontal viewport (zero box borders, soft feathered horizon edges) */}
       <div
         ref={stageBoxRef}
+        data-infinity-pool="true"
         data-cursor={activeStation.isInterior ? "Look" : "Scan"}
         onPointerDown={handleStageDown}
         onPointerMove={handleStageMove}
@@ -767,52 +768,6 @@ export function Hero() {
             className="block h-full w-full"
           />
         )}
-
-        {/* Active Room / Sightline Breadcrumb Top-Left inside infinite horizon */}
-        <div
-          data-cursor=""
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute top-3 left-[20px] z-10 flex items-center gap-2 min-[812px]:left-[max(5vw,40px)] sm:top-4"
-        >
-          <div className="inline-flex items-center gap-2 rounded-[100px] border border-white/15 bg-[#0B0D14]/80 px-3.5 py-1.5 text-xs font-medium text-[#F0F1FA] shadow-[0_8px_24px_rgba(0,0,0,0.28)] [[data-theme=inverted]_&]:border-black/12 [[data-theme=inverted]_&]:bg-white/88 [[data-theme=inverted]_&]:text-black [[data-theme=inverted]_&]:shadow-[0_8px_24px_rgba(7,8,12,0.1)]">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                introInCloud || splatOnly
-                  ? "bg-[#F5A623]"
-                  : activeStation.isInterior
-                  ? "bg-[#3DDC97]"
-                  : "bg-[#1A2FFB]"
-              }`}
-            />
-            <span>
-              {introInCloud || splatOnly
-                ? `${activeStation.shortLabel} · Gaussian Splat Cloud`
-                : activeStation.title}
-            </span>
-          </div>
-
-          {activeStation.isInterior && (
-            <div className="inline-flex items-center rounded-[100px] border border-white/15 bg-[#0B0D14]/80 p-0.5 [[data-theme=inverted]_&]:border-black/12 [[data-theme=inverted]_&]:bg-white/88">
-              <button
-                type="button"
-                onClick={() => handleStepRoom(-1)}
-                aria-label="Previous room"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/15 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:bg-black/10"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStepRoom(1)}
-                aria-label="Next room"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/15 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:bg-black/10"
-              >
-                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-              </button>
-            </div>
-          )}
-        </div>
 
         {/* 3D-Projected Google Street View Floor Waypoints & Aerial Room Pins */}
         {!reducedMotion &&
@@ -963,6 +918,26 @@ export function Hero() {
             >
               Splats
             </button>
+            {activeStation.isInterior && (
+              <div className="flex items-center border-l border-white/15 pl-1 [[data-theme=inverted]_&]:border-black/12">
+                <button
+                  type="button"
+                  onClick={() => handleStepRoom(-1)}
+                  aria-label="Previous room"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:bg-black/5"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStepRoom(1)}
+                  aria-label="Next room"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white [[data-theme=inverted]_&]:text-black/70 [[data-theme=inverted]_&]:hover:bg-black/5"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={handleReplay}

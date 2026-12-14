@@ -2,6 +2,7 @@ import { ChapterRail } from "@/components/ChapterRail";
 import { Chapters } from "@/components/Chapters";
 import { Compare } from "@/components/Compare";
 import { Cursor } from "@/components/Cursor";
+import { EscapedSplatSwarm } from "@/components/EscapedSplatSwarm";
 import { FeatureTheater } from "@/components/FeatureTheater";
 import { Footer } from "@/components/Footer";
 import { HangingTag } from "@/components/HangingTag";
@@ -21,6 +22,7 @@ export default function HomePage() {
       <Preloader />
       <Cursor />
       <LightAsciiEnvironment />
+      <EscapedSplatSwarm />
       <SurveyMarksCanvas />
       <Navbar />
       <HangingTag />

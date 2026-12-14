@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 
@@ -111,9 +112,10 @@ export function Navbar() {
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between px-[25px] min-[812px]:px-[max(5vw,40px)]">
           <Link
             href="/"
-            className="text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70 group-data-[over-dark=true]:text-[#F0F1FA] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black"
+            className="inline-flex items-center gap-2.5 text-base font-semibold tracking-[-0.02em] text-black transition-opacity duration-200 hover:opacity-70 group-data-[over-dark=true]:text-[#F0F1FA] [[data-theme=inverted]_&]:text-[#F0F1FA] [[data-theme=inverted]_&]:group-data-[over-dark=true]:text-black"
           >
-            {BRAND.name}
+            <BrandMark className="h-[22px] w-[22px]" />
+            <span>{BRAND.name}</span>
           </Link>
 
           <div className="mr-12 flex items-center gap-2.5 sm:mr-14">

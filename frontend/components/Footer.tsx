@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { createAnimatable, spring, type AnimatableObject } from "animejs";
 import { ArrowUpRight, Plus } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 import { clamp01 } from "@/lib/sequence";
@@ -404,8 +405,9 @@ export function Footer() {
 
         <div className="flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-6 text-xs text-black/55 [[data-theme=inverted]_&]:border-white/10 [[data-theme=inverted]_&]:text-white/55 min-[812px]:flex-row min-[812px]:items-center">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="font-semibold text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
-              {BRAND.name}
+            <span className="inline-flex items-center gap-2 font-semibold text-black [[data-theme=inverted]_&]:text-[#F0F1FA]">
+              <BrandMark className="h-[18px] w-[18px]" />
+              <span>{BRAND.name}</span>
             </span>
             <span>{BRAND.audience}</span>
           </div>

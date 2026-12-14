@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { animate, cubicBezier } from "animejs";
+import { BrandMark } from "@/components/BrandMark";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 
@@ -205,7 +206,10 @@ export function Preloader() {
       className="fixed inset-0 z-50 flex flex-col justify-between bg-[#07080C] px-[25px] py-8 text-[#F0F1FA] will-change-transform min-[812px]:px-[max(5vw,40px)] min-[812px]:py-12"
     >
       <div className="flex items-center justify-between text-sm font-medium text-white/70">
-        <span>{BRAND.name}</span>
+        <span className="inline-flex items-center gap-2.5">
+          <BrandMark className="h-5 w-5" />
+          <span>{BRAND.name}</span>
+        </span>
         <span aria-hidden="true">+</span>
       </div>
 

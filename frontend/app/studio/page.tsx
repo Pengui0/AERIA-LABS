@@ -13,6 +13,7 @@ import {
   RotateCw,
   Trash,
 } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 import { BRAND } from "@/lib/brand";
 import {
   buildBoq,
@@ -310,8 +311,9 @@ export default function StudioPage() {
             Home
           </Link>
           <span className="h-4 w-px bg-border-subtle" aria-hidden="true" />
-          <span className="text-sm font-semibold text-foreground">
-            {BRAND.name}
+          <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+            <BrandMark className="h-[18px] w-[18px]" />
+            <span>{BRAND.name}</span>
           </span>
         </div>
 

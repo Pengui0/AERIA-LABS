@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="al-bg" x1="8" y1="6" x2="92" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E121E" />
+      <stop offset="100%" stop-color="#05060A" />
+    </linearGradient>
+    <radialGradient id="al-glow" cx="76%" cy="22%" r="48%">
+      <stop offset="0%" stop-color="#1A2FFB" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#1A2FFB" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="al-white" x1="20" y1="14" x2="82" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DCE4FF" />
+    </linearGradient>
+    <linearGradient id="al-accent" x1="28" y1="84" x2="82" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6F8FF" />
+      <stop offset="55%" stop-color="#BED4FF" />
+      <stop offset="100%" stop-color="#56A9FF" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#al-bg)" stroke="#26314D" stroke-width="2.5" />
+  <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#al-glow)" />
+  <!-- Outer notched architectural A-arch -->
+  <path
+    d="M 17 85 L 50 14 L 64 44 L 55.6 47.8 L 50 35 L 26.8 85 Z"
+    fill="url(#al-white)"
+  />
+  <!-- Interlocked inner vault chevron seated flush -->
+  <path
+    d="M 29.8 78.5 L 50 43 L 60.5 62 L 53.6 65 L 50 57.5 L 38.5 74 Z"
+    fill="#D2DFFF"
+    opacity="0.86"
+  />
+  <!-- Diagonal ascending crossbar wrapping onto collinear right leg -->
+  <path
+    d="M 26.8 85 L 30.2 77.8 L 67.5 51.5 L 83 85 L 72.8 85 L 62.8 63 L 33.4 85 Z"
+    fill="url(#al-accent)"
+  />
+</svg>
