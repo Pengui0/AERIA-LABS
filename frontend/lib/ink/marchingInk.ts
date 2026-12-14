@@ -1,5 +1,5 @@
 /**
- * Instant 0ms-on-click Marching Squares FBM Curl Ink-Bleed Generator.
+ * Instant 0ms-on-click Marching Squares FBM Curl Ink-Bleed Generator initiated.
  * Pre-evaluates an 80x50 domain-warped FBM + ridged curl tendril scalar field
  * and caches 48 dense `clip-path: path(evenodd, ...)` keyframes silently on idle
  * so theme toggle clicks start immediately in native Chromium View Transitions.
