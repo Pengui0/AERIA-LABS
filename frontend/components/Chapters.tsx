@@ -7,6 +7,7 @@ import { ArrowUpRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { scrollStore } from "@/components/SmoothScroll";
 import { adaptiveQuality } from "@/lib/adaptiveQuality";
+import { AsciiBlueprintLayers } from "@/components/AsciiBlueprintLayers";
 import { RoomProgression } from "@/components/RoomProgression";
 import { clamp01 } from "@/lib/sequence";
 
@@ -215,34 +216,29 @@ function LayerExplosionBand() {
 
       <div ref={runwayRef} className="lg:h-[185vh]">
         <div className="lg:sticky lg:top-[84px]">
-          {/* Precision obsidian architectural viewport sized cleanly inside any desktop viewport */}
+          {/* Open-paper black-ink WebGL ASCII blueprint floating directly on #F0F1FA */}
           <div
             ref={tiltRef}
-            className="relative mx-auto h-[400px] w-full overflow-hidden rounded-[22px] bg-[#010102] ring-1 ring-black/15 shadow-[0_24px_64px_rgba(7,8,12,0.16)] sm:h-[500px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
+            className="relative mx-auto h-[420px] w-full overflow-hidden sm:h-[520px] lg:h-[calc(100vh-128px)] lg:max-h-[780px]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-5 top-4 z-[2] flex justify-between text-xs text-white/30"
+              className="pointer-events-none absolute inset-x-2 top-2 z-[2] flex justify-between text-xs text-black/30"
             >
               <span>+</span>
               <span>+</span>
             </div>
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-5 bottom-4 z-[2] flex justify-between text-xs text-white/30"
+              className="pointer-events-none absolute inset-x-2 bottom-2 z-[2] flex justify-between text-xs text-black/30"
             >
               <span>+</span>
               <span>+</span>
             </div>
 
-            <RoomProgression
+            <AsciiBlueprintLayers
               targetProgressRef={explosionProgressRef}
-              basePath="/frames"
-              frameCount={30}
-              fit="contain"
-              transparent={false}
-              ariaLabel="Scroll-scrubbed isometric flat separating vertically into furniture, walls, plumbing, and slab layers"
-              className="h-full w-full bg-[#010102]"
+              className="h-full w-full"
             />
           </div>
 
@@ -264,8 +260,10 @@ export function Chapters() {
   const manifestHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const showcaseRef = useRef<HTMLDivElement | null>(null);
   const stagePanelRef = useRef<HTMLDivElement | null>(null);
-  const verticalBarRef = useRef<HTMLDivElement | null>(null);
   const bottomBarRef = useRef<HTMLDivElement | null>(null);
+  const hudStepRef = useRef<HTMLSpanElement | null>(null);
+  const hudTitleRef = useRef<HTMLHeadingElement | null>(null);
+  const hudBodyRef = useRef<HTMLParagraphElement | null>(null);
   const chapterBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const showcaseMetricsRef = useRef({ docTop: 0, travel: 1, isDesktop: true });
 
@@ -280,6 +278,18 @@ export function Chapters() {
         btn.dataset.active = activeStr;
         btn.setAttribute("aria-pressed", activeStr);
       }
+    }
+
+    const activeSpec = CHAPTERS[nextIdx];
+    if (!activeSpec) return;
+    if (hudStepRef.current) {
+      hudStepRef.current.textContent = `${activeSpec.stepNum} · ${activeSpec.label}`;
+    }
+    if (hudTitleRef.current) {
+      hudTitleRef.current.textContent = activeSpec.title;
+    }
+    if (hudBodyRef.current) {
+      hudBodyRef.current.textContent = activeSpec.body;
     }
   };
 
@@ -369,9 +379,6 @@ export function Chapters() {
       if (!m.isDesktop) return;
       const p = clamp01((scrollY - m.docTop) / m.travel);
 
-      if (verticalBarRef.current) {
-        verticalBarRef.current.style.transform = `scaleY(${p.toFixed(4)})`;
-      }
       if (bottomBarRef.current) {
         bottomBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
       }
@@ -482,28 +489,16 @@ export function Chapters() {
         </div>
       </div>
 
-      {/* Long sticky scroll-runway on desktop (320vh) prevents skipping chapters */}
+      {/* Distinct Widescreen Horizontal Drafting Timeline (top ruler + full-width stage + bottom HUD) */}
       <div
         ref={showcaseRef}
         className="mx-auto mt-10 max-w-[1440px] px-[25px] min-[812px]:px-[max(5vw,40px)] lg:h-[320vh]"
       >
-        <div className="lg:sticky lg:top-20 lg:flex lg:min-h-[calc(100vh-112px)] lg:items-center">
-          <div className="grid w-full grid-cols-12 items-center gap-8 min-[812px]:gap-[3vw]">
-            {/* Left: Smooth vertical progress track + interactive chapter ledger */}
-            <div className="relative col-span-12 lg:col-span-5">
-              {/* Continuous scroll-linked electric blue indicator track */}
-              <div
-                aria-hidden="true"
-                className="absolute left-0 top-0 bottom-0 hidden w-[2px] bg-black/10 lg:block"
-              >
-                <div
-                  ref={verticalBarRef}
-                  style={{ transform: "scaleY(0)" }}
-                  className="h-full w-full origin-top bg-[#1A2FFB] will-change-transform"
-                />
-              </div>
-
-              <div className="flex flex-col divide-y divide-black/10 border-y border-black/10">
+        <div className="lg:sticky lg:top-20 lg:flex lg:min-h-[calc(100vh-112px)] lg:flex-col lg:justify-center">
+          <div className="w-full space-y-5">
+            {/* Top: 4-step horizontal architectural drafting ruler */}
+            <div>
+              <div className="grid grid-cols-2 divide-y divide-black/10 border-t border-black/10 md:grid-cols-4 md:divide-x md:divide-y-0">
                 {CHAPTERS.map((chapter, idx) => {
                   const initialActive = idx === 0;
                   return (
@@ -516,41 +511,20 @@ export function Chapters() {
                       data-active={initialActive ? "true" : "false"}
                       onClick={() => handleSelectChapter(idx)}
                       aria-pressed={initialActive}
-                      className="group relative flex flex-col gap-2 py-5 pl-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
+                      className="group flex flex-col gap-1 px-4 py-3.5 text-left transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A2FFB]"
                     >
-                      <span className="text-sm font-medium text-black/45 transition-opacity duration-200 group-data-[active=true]:text-[#1A2FFB]">
+                      <span className="text-xs font-medium text-black/40 transition-colors duration-200 group-data-[active=true]:text-[#1A2FFB]">
                         {chapter.stepNum} · {chapter.label}
                       </span>
-
-                      <h3
-                        className="text-2xl font-medium text-black/45 transition-transform duration-300 ease-[cubic-bezier(0.35,0,0,1)] group-hover:text-black group-data-[active=true]:translate-x-1 group-data-[active=true]:text-black sm:text-3xl"
-                        style={{ lineHeight: 1.05, letterSpacing: "-0.02em" }}
-                      >
+                      <span className="text-sm font-medium text-black/45 transition-colors duration-200 group-hover:text-black group-data-[active=true]:text-black sm:text-base">
                         {chapter.title}
-                      </h3>
-
-                      <p className="text-[15px] leading-[1.55] text-black/45 opacity-45 transition-opacity duration-300 group-data-[active=true]:text-black/75 group-data-[active=true]:opacity-100">
-                        {chapter.body}
-                      </p>
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            {/* Right: Persistent 16:9 dark stage running smooth 20-frame room progression */}
-            <div className="col-span-12 flex flex-col gap-5 lg:col-span-7">
-              <div
-                ref={stagePanelRef}
-                className="grain-surface relative aspect-[16/9] w-full overflow-hidden rounded-[20px] bg-[#07080C] opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.12)]"
-              >
-                <RoomProgression
-                  targetProgressRef={targetProgressRef}
-                  className="h-full w-full"
-                />
-              </div>
-
-              {/* Continuous progress rail */}
+              {/* Continuous scroll-linked electric blue horizontal ruler rail */}
               <div className="h-[2px] w-full overflow-hidden bg-black/10">
                 <div
                   ref={bottomBarRef}
@@ -558,6 +532,43 @@ export function Chapters() {
                   className="h-full w-full origin-left bg-[#1A2FFB] will-change-transform"
                 />
               </div>
+            </div>
+
+            {/* Center: Full-width widescreen cinema viewport */}
+            <div
+              ref={stagePanelRef}
+              className="grain-surface relative mx-auto aspect-[16/9] w-full max-h-[min(56vh,520px)] overflow-hidden rounded-[20px] bg-[#07080C] opacity-0 shadow-[0_18px_48px_rgba(7,8,12,0.12)]"
+            >
+              <RoomProgression
+                targetProgressRef={targetProgressRef}
+                className="h-full w-full"
+              />
+            </div>
+
+            {/* Bottom: Synchronized architectural HUD caption bar */}
+            <div className="grid grid-cols-12 items-baseline gap-4 border-t border-black/10 pt-4">
+              <div className="col-span-12 flex flex-wrap items-baseline gap-3 lg:col-span-6">
+                <span
+                  ref={hudStepRef}
+                  className="shrink-0 text-sm font-medium text-[#1A2FFB]"
+                >
+                  {CHAPTERS[0].stepNum} · {CHAPTERS[0].label}
+                </span>
+                <h3
+                  ref={hudTitleRef}
+                  className="text-xl font-medium text-black sm:text-2xl"
+                  style={{ lineHeight: 1.1, letterSpacing: "-0.02em" }}
+                >
+                  {CHAPTERS[0].title}
+                </h3>
+              </div>
+
+              <p
+                ref={hudBodyRef}
+                className="col-span-12 text-[15px] leading-[1.55] text-black/70 lg:col-span-6"
+              >
+                {CHAPTERS[0].body}
+              </p>
             </div>
           </div>
         </div>

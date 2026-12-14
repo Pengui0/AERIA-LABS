@@ -8,9 +8,9 @@ import { adaptiveQuality } from "@/lib/adaptiveQuality";
 
 const SEGMENTS = 8;
 const NODES = SEGMENTS + 1;
-const SEG_LEN = 14;
+const SEG_LEN = 10.5;
 const CANVAS_W = 240;
-const CANVAS_H = 250;
+const CANVAS_H = 195;
 const ANCHOR_X = CANVAS_W * 0.5;
 const ANCHOR_Y = 0;
 

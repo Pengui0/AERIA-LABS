@@ -12,7 +12,7 @@ interface RailNode {
 const RAIL_SECTIONS: readonly RailNode[] = [
   { id: "overview", label: "Scan", dark: true },
   { id: "capabilities-transition", label: "Index", dark: true },
-  { id: "features", label: "Dome", dark: true },
+  { id: "features", label: "Checks", dark: true },
   { id: "workflow", label: "Layers", dark: false },
   { id: "pricing", label: "Compare", dark: false },
   { id: "faq", label: "Footer", dark: false },

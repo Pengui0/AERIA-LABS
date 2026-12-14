@@ -2,7 +2,7 @@ import { ChapterRail } from "@/components/ChapterRail";
 import { Chapters } from "@/components/Chapters";
 import { Compare } from "@/components/Compare";
 import { Cursor } from "@/components/Cursor";
-import { DomeGallery } from "@/components/DomeGallery";
+import { FeatureTheater } from "@/components/FeatureTheater";
 import { Footer } from "@/components/Footer";
 import { HangingTag } from "@/components/HangingTag";
 import { Hero } from "@/components/Hero";
@@ -28,7 +28,7 @@ export default function HomePage() {
           <Hero />
         </div>
         <TextCylinder />
-        <DomeGallery />
+        <FeatureTheater />
         <Chapters />
         <div className="relative z-[3]">
           <Compare />
